@@ -25,7 +25,6 @@ internal sealed class SettingsViewModel : INotifyPropertyChanged
     private int _refreshIndex;
     private int _thresholdIndex;
     private bool _lowBatteryAlert;
-    private bool _showDisconnectedDevices;
     private bool _showAllDevices;
     private bool _startWithWindows;
     private bool _quietHoursEnabled;
@@ -54,7 +53,6 @@ internal sealed class SettingsViewModel : INotifyPropertyChanged
         _thresholdIndex = Array.IndexOf(Thresholds, settings.LowBatteryThreshold);
         if (_thresholdIndex < 0) _thresholdIndex = 1;
         _lowBatteryAlert = settings.LowBatteryAlert;
-        _showDisconnectedDevices = settings.ShowDisconnectedDevices;
         _showAllDevices = settings.ShowAllDevices;
         _startWithWindows = StartupService.IsEnabled();
         _quietHoursEnabled = settings.QuietHoursEnabled;
@@ -125,20 +123,6 @@ internal sealed class SettingsViewModel : INotifyPropertyChanged
             _settingsService.Save();
             OnPropertyChanged();
             _onAlertChanged();
-        }
-    }
-
-    public bool ShowDisconnectedDevices
-    {
-        get => _showDisconnectedDevices;
-        set
-        {
-            if (_showDisconnectedDevices == value) return;
-            _showDisconnectedDevices = value;
-            _settingsService.Settings.ShowDisconnectedDevices = value;
-            _settingsService.Save();
-            OnPropertyChanged();
-            _onDisplayChanged();
         }
     }
 

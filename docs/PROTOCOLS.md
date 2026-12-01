@@ -285,6 +285,18 @@ DS4 USB/蓝牙、DualSense USB/蓝牙以及异常状态拒绝逻辑。
 - HID++ 2.0 请求头：`report[0]=reportId`、`report[1]=deviceIndex`、`report[2]=featureIndex`、`report[3]=(function << 4) | softwareId`，之后是参数。
 - 实现会校验回复的 device index、software ID、feature index 和 function nibble，避免把迟到帧当成当前结果。
 
+### 接口选择
+
+同一个接收器可能同时暴露多个 vendor collection。例如 `046D:C539` Lightspeed 接收器有三个 `0xFF00` 集合：
+
+- `MI_02&COL01`：report `0x10`，7 字节，短 HID++
+- `MI_02&COL02`：report `0x11`，20 字节，长 HID++
+- `MI_02&COL03`：report `0x20/0x21`，32 字节，非 HID++ 控制集合
+
+程序只把输入和输出都声明了 `0x10` 或 `0x11` 的接口当作 HID++ 候选，再优先选择 20 字节长报文接口。不能简单选择“最长报文”，否则会选中 32 字节集合，导致所有 HID++ 调用返回无效缓冲区错误。
+
+无线鼠标休眠时首次协议查询可能超时；实现会对 root 协议版本查询重试 3 次，每次 800ms，给设备留出唤醒时间。
+
 ### 特性发现
 
 - `0x0000` root：

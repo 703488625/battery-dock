@@ -470,21 +470,6 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="显示已断开的设备" Style="{StaticResource SettingTitleStyle}" />
-                                            <TextBlock Text="键鼠和手柄会自动保留上次电量；打开后耳机等其他设备也保留。"
-                                                       Style="{StaticResource SettingDescriptionStyle}" />
-                                        </StackPanel>
-                                        <ToggleButton Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}"
-                                                      IsChecked="{Binding Settings.ShowDisconnectedDevices, Mode=TwoWay}"
-                                                      VerticalAlignment="Center" Margin="12,0,0,0" />
-                                    </Grid>
-                                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,11" />
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
                                             <TextBlock Text="显示耳机等其他设备" Style="{StaticResource SettingTitleStyle}" />
                                             <TextBlock Text="除键盘、鼠标、手柄外，也显示有电量的蓝牙设备。"
                                                        Style="{StaticResource SettingDescriptionStyle}" />

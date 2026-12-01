@@ -106,11 +106,8 @@ internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (IsSettingsOpen) return "调整外观、刷新与提醒";
             if (!HasLoaded) return "正在搜索蓝牙设备";
             var connected = _visibleReadings.Count(reading => reading.IsConnected);
-            if (connected > 0) return $"已连接 {connected} 台设备";
-
-            var remembered = _visibleReadings.Count(reading => reading.HasBattery);
-            return remembered > 0
-                ? $"显示 {remembered} 台设备（上次电量）"
+            return connected > 0
+                ? $"已连接 {connected} 台设备"
                 : "暂无已连接设备";
         }
     }
@@ -259,18 +256,7 @@ internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void ApplyFilter()
     {
         var settings = _settingsService.Settings;
-        IEnumerable<DeviceReading> query = _allReadings;
-
-        if (!settings.ShowDisconnectedDevices)
-        {
-            // Keep sleeping keyboards / mice / controllers visible with their
-            // last-known percentage. Fully unknown or unrelated offline
-            // devices still respect the setting.
-            query = query.Where(reading =>
-                reading.IsConnected ||
-                (reading.HasBattery &&
-                 reading.Kind is DeviceKind.Keyboard or DeviceKind.Mouse or DeviceKind.Gamepad));
-        }
+        IEnumerable<DeviceReading> query = _allReadings.Where(reading => reading.IsConnected);
 
         if (!settings.ShowAllDevices)
         {
