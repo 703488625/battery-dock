@@ -7,6 +7,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-01
+
+### Changed
+
+- Upgraded HidSharp from 2.1.0 to 2.6.4. Verified on the local machine:
+  HID enumeration, 2.4G battery reads (ATK, Razer), and `--dump-hid` all work.
+
 ## [1.1.2] - 2026-12-01
 
 ### Changed
@@ -154,6 +161,7 @@ First public release.
   implemented with layered translucency, ambient gradients, and highlights.
 - The executable is unsigned, so Windows SmartScreen may warn on first launch.
 
+[1.1.3]: https://github.com/703488625/battery-dock/releases/tag/v1.1.3
 [1.1.2]: https://github.com/703488625/battery-dock/releases/tag/v1.1.2
 [1.1.1]: https://github.com/703488625/battery-dock/releases/tag/v1.1.1
 [1.1.0]: https://github.com/703488625/battery-dock/releases/tag/v1.1.0
