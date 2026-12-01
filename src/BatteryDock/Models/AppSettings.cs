@@ -21,7 +21,6 @@ public sealed class AppSettings
     public RefreshInterval Refresh { get; set; } = RefreshInterval.ThirtySeconds;
     public bool LowBatteryAlert { get; set; } = true;
     public int LowBatteryThreshold { get; set; } = 20;
-    public bool ShowDisconnectedDevices { get; set; } = true;
     public bool ShowAllDevices { get; set; } = false;
     public bool WelcomeShown { get; set; } = false;
     public bool QuietHoursEnabled { get; set; } = false;

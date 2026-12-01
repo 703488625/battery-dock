@@ -324,7 +324,15 @@ internal sealed class LogitechHidppService : IDisposable
             {
                 try
                 {
-                    if (IsHidppEndpoint(device)) candidates.Add(device);
+                    if (IsHidppEndpoint(device))
+                    {
+                        candidates.Add(device);
+                        Logger.Info(
+                            $"罗技候选接口：{device.ProductID:X4} " +
+                            $"in={SafeReportLength(device, Reports.Input)} " +
+                            $"out={SafeReportLength(device, Reports.Output)} " +
+                            $"{device.DevicePath}");
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -342,6 +350,11 @@ internal sealed class LogitechHidppService : IDisposable
                     .ThenByDescending(device => SafeReportLength(device, Reports.Output))
                     .First())
                 .ToArray();
+
+            if (endpoints.Length == 0)
+            {
+                Logger.Info("罗技 HID++：未找到带 0x10/0x11 报告 ID 的可用接口");
+            }
 
             var stopwatch = Stopwatch.StartNew();
             foreach (var endpoint in endpoints)
@@ -389,10 +402,14 @@ internal sealed class LogitechHidppService : IDisposable
                     if (!channel.TryGetProtocolVersion(deviceIndex, cancellationToken, out var version) ||
                         version < 2.0)
                     {
+                        Logger.Info($"罗技槽 {deviceIndex}：协议无响应（版本 {version:0.0}）");
                         continue;
                     }
 
                     var battery = channel.ReadBattery(deviceIndex, cancellationToken);
+                    Logger.Info(
+                        $"罗技槽 {deviceIndex}：协议 {version:0.0}，电量 " +
+                        $"{(battery == null ? "不可用" : $"{battery.Percent}% ({battery.Source})")}");
                     if (battery == null) continue;
 
                     var name = channel.ReadDeviceName(deviceIndex, cancellationToken);
@@ -633,10 +650,35 @@ internal sealed class LogitechHidppService : IDisposable
             return false;
         }
 
-        var descriptor = device.GetReportDescriptor();
-        foreach (var item in descriptor.DeviceItems)
+        try
         {
-            if (HasVendorPage(item)) return true;
+            var descriptor = device.GetReportDescriptor();
+            if (!descriptor.DeviceItems.Any(HasVendorPage)) return false;
+
+            // Some receivers expose several vendor collections. The C539
+            // Lightspeed receiver, for example, has 0x10/0x11 HID++ reports
+            // and an unrelated 32-byte 0x20/0x21 collection. Picking the
+            // longest endpoint would select the latter and every HID++ call
+            // would fail with an invalid-buffer error.
+            return HasHidppReport(descriptor.InputReports) &&
+                   HasHidppReport(descriptor.OutputReports);
+        }
+        catch (Exception ex)
+        {
+            Logger.Info($"罗技 HID 描述符读取失败：{ex.Message}");
+            return false;
+        }
+    }
+
+    private static bool HasHidppReport(IEnumerable<Report> reports)
+    {
+        foreach (var report in reports)
+        {
+            if ((report.ReportID == ShortReportId && report.Length >= 7) ||
+                (report.ReportID == LongReportId && report.Length >= 20))
+            {
+                return true;
+            }
         }
 
         return false;
@@ -1296,12 +1338,26 @@ internal sealed class LogitechHidppService : IDisposable
             byte deviceIndex, CancellationToken cancellationToken, out double version)
         {
             version = 0;
-            var payload = Call(deviceIndex, (byte)FeatureRoot, 0x01,
-                new byte[] { 0x00, 0x00, 0x00 }, 500, cancellationToken);
-            if (payload == null || payload.Length < 2) return false;
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                // Wireless mice often need a little longer to wake from sleep.
+                // Retrying also covers a receiver that is awake but has not
+                // finished re-enumerating the device slot yet.
+                var payload = Call(deviceIndex, (byte)FeatureRoot, 0x01,
+                    new byte[] { 0x00, 0x00, 0x00 }, 800, cancellationToken);
+                if (payload is { Length: >= 2 })
+                {
+                    version = payload[0] + payload[1] / 10.0;
+                    if (version > 0) return true;
+                }
 
-            version = payload[0] + payload[1] / 10.0;
-            return version > 0;
+                if (attempt < 2)
+                {
+                    Thread.Sleep(120);
+                }
+            }
+
+            return false;
         }
 
         public byte GetFeatureIndex(

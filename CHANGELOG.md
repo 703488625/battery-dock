@@ -7,6 +7,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-01
+
+### Changed
+
+- The device list now shows only currently connected devices. Last-known
+  cards for disconnected keyboards, mice and controllers are no longer shown,
+  and the “显示已断开的设备” setting was removed.
+
+### Fixed
+
+- Logitech receivers that expose several vendor HID collections now select
+  the 7-byte `0x10` / 20-byte `0x11` HID++ endpoint instead of an unrelated
+  32-byte `0x20/0x21` collection. This fixes detection of the `046D:C539`
+  Lightspeed receiver and similar models.
+- The HID++ protocol version probe retries three times so a sleeping wireless
+  mouse has time to wake before discovery gives up.
+
 ## [1.1.1] - 2026-11-06
 
 ### Added
@@ -137,6 +154,7 @@ First public release.
   implemented with layered translucency, ambient gradients, and highlights.
 - The executable is unsigned, so Windows SmartScreen may warn on first launch.
 
+[1.1.2]: https://github.com/703488625/battery-dock/releases/tag/v1.1.2
 [1.1.1]: https://github.com/703488625/battery-dock/releases/tag/v1.1.1
 [1.1.0]: https://github.com/703488625/battery-dock/releases/tag/v1.1.0
 [1.0.0]: https://github.com/703488625/battery-dock/releases/tag/v1.0.0
