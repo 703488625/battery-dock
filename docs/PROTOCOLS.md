@@ -89,6 +89,7 @@
   - `XInputGetState(slot)` 判断 0–3 槽位是否有手柄。
   - `XInputGetBatteryInformation(slot, BATTERY_DEVTYPE_GAMEPAD=0, ...)`
     读取电池类型和档位。
+- 同一槽位还会查询 `BATTERY_DEVTYPE_HEADSET=1`：Xbox 无线耳机独占槽位、不响应手柄查询；只有“手柄类型 = Disconnected 且耳机返回 Alkaline/Nimh”才判定为耳机，避免把插在手柄上的有线耳机重复显示。
 - `XINPUT_BATTERY_INFORMATION` 两个字节：
   - `BatteryType`：`0=Disconnected`（已连接但尚无读数）、`1=Wired`、
     `2=Alkaline`、`3=Nimh`、`255=Unknown`。

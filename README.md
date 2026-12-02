@@ -71,6 +71,7 @@
 
 - **蓝牙连接**：通过 BLE Battery Service（`0x180F` / `0x2A19`）读取精确百分比；需要手柄固件暴露该服务。
 - **Xbox 无线适配器 / USB 有线**：通过 Windows XInput（`XInputGetBatteryInformation`）读取 4 档电量，按 `10 / 40 / 70 / 100%` 估算；USB 有线连接显示“有线”，不显示假电量。
+- **Xbox 无线耳机**：同时查询 `BATTERY_DEVTYPE_HEADSET`，耳机独占 XInput 槽位时显示为“Xbox 无线耳机”；它不参与手柄的 `K - N` 去重，不会被蓝牙手柄挤掉。
 - 蓝牙和 XInput 同时看到同一台手柄时，优先保留蓝牙百分比，并按照 `XInput 无线槽位数 - 已连接蓝牙 Xbox 手柄数` 去除重复项。
 - 本机没有 Xbox 手柄，XInput 路径尚未实机验证；如果手柄刚连接时显示等待读数，按一下手柄按键即可。
 

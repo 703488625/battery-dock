@@ -31,16 +31,29 @@ internal static class XboxReadingFilter
         IReadOnlyList<DeviceReading> bluetooth)
     {
         var bluetoothXboxCount = bluetooth.Count(IsXboxBluetoothGamepad);
+
+        // A headset has its own XInput slot and must not be counted against the
+        // controller slots, otherwise K - N would hide it whenever a Bluetooth
+        // Xbox controller is also connected.
+        var headsets = xinput
+            .Where(reading => IsXInput(reading) && reading.Kind == DeviceKind.Headset)
+            .ToList();
         var wireless = xinput
-            .Where(reading => IsXInput(reading) && !reading.IsWired &&
+            .Where(reading => IsXInput(reading) &&
+                              reading.Kind != DeviceKind.Headset &&
+                              !reading.IsWired &&
                               reading.Transport == DeviceTransport.Wireless24G)
             .OrderByDescending(reading => reading.Battery.HasValue)
             .ThenBy(SlotOrder)
             .ToList();
-        var wired = xinput.Where(reading => IsXInput(reading) && reading.IsWired).ToList();
+        var wired = xinput
+            .Where(reading => IsXInput(reading) &&
+                              reading.Kind != DeviceKind.Headset &&
+                              reading.IsWired)
+            .ToList();
 
         var keepCount = Math.Max(0, wireless.Count - bluetoothXboxCount);
-        return wireless.Take(keepCount).Concat(wired).ToArray();
+        return wireless.Take(keepCount).Concat(wired).Concat(headsets).ToArray();
     }
 
     public static IReadOnlyList<DeviceReading> Dedupe(IEnumerable<DeviceReading> readings)

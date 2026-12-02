@@ -7,6 +7,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-02
+
+### Added
+
+- Xbox Wireless Headset support: XInput slots are now queried for
+  `BATTERY_DEVTYPE_HEADSET` as well. Headset entries are kept out of the
+  `K - N` controller dedupe and are shown even when “show headsets and other
+  devices” is off.
+
+### Changed
+
+- `LastKnownStore.Remember` no longer rewrites `last-known.json` for every
+  device. It marks the state dirty and the scan flushes once at the end;
+  exit still saves unconditionally.
+
+### Fixed
+
+- The settings page version label now reads the assembly informational
+  version instead of the hard-coded “电量坞 1.0”.
+
 ## [1.1.3] - 2026-12-01
 
 ### Changed
@@ -161,6 +181,7 @@ First public release.
   implemented with layered translucency, ambient gradients, and highlights.
 - The executable is unsigned, so Windows SmartScreen may warn on first launch.
 
+[1.1.4]: https://github.com/703488625/battery-dock/releases/tag/v1.1.4
 [1.1.3]: https://github.com/703488625/battery-dock/releases/tag/v1.1.3
 [1.1.2]: https://github.com/703488625/battery-dock/releases/tag/v1.1.2
 [1.1.1]: https://github.com/703488625/battery-dock/releases/tag/v1.1.1

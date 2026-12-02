@@ -7,6 +7,7 @@ internal sealed class LastKnownStore
 {
     private readonly object _sync = new();
     private readonly LastKnownState _state;
+    private bool _dirty;
 
     public LastKnownStore()
     {
@@ -83,27 +84,50 @@ internal sealed class LastKnownStore
                 existing.ObservedAt = observedAt;
                 changed = true;
             }
-        }
 
-        if (changed) Save();
+            // A scan calls Remember for every device. Writing the whole file
+            // here would rewrite it once per device; mark dirty and let the
+            // scan flush once at the end instead.
+            if (changed) _dirty = true;
+        }
+    }
+
+    /// <summary>
+    /// Persists the in-memory state only when it changed since the last write.
+    /// Call once after a complete refresh instead of after every Remember.
+    /// </summary>
+    public void Flush()
+    {
+        lock (_sync)
+        {
+            if (!_dirty) return;
+            WriteLocked();
+        }
     }
 
     public void Save()
     {
         lock (_sync)
         {
-            try
-            {
-                AppPaths.EnsureDataDirectory();
-                var json = JsonSerializer.Serialize(_state, JsonDefaults.Options);
-                var temp = AppPaths.LastKnownFile + ".tmp";
-                File.WriteAllText(temp, json);
-                File.Move(temp, AppPaths.LastKnownFile, true);
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("保存上次电量", ex);
-            }
+            WriteLocked();
+        }
+    }
+
+    private void WriteLocked()
+    {
+        try
+        {
+            AppPaths.EnsureDataDirectory();
+            var json = JsonSerializer.Serialize(_state, JsonDefaults.Options);
+            var temp = AppPaths.LastKnownFile + ".tmp";
+            File.WriteAllText(temp, json);
+            File.Move(temp, AppPaths.LastKnownFile, true);
+            _dirty = false;
+            Logger.Info($"上次电量已写入：{_state.Devices.Count} 台设备");
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("保存上次电量", ex);
         }
     }
 }

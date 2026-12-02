@@ -13,17 +13,20 @@ internal sealed class PeripheralBatteryService : IDisposable
     private readonly WirelessHidBatteryService _wireless;
     private readonly LogitechHidppService _logitech;
     private readonly XInputBatteryService _xinput;
+    private readonly LastKnownStore _lastKnown;
 
     public PeripheralBatteryService(
         BluetoothBatteryService bluetooth,
         WirelessHidBatteryService wireless,
         LogitechHidppService logitech,
-        XInputBatteryService xinput)
+        XInputBatteryService xinput,
+        LastKnownStore lastKnown)
     {
         _bluetooth = bluetooth;
         _wireless = wireless;
         _logitech = logitech;
         _xinput = xinput;
+        _lastKnown = lastKnown;
     }
 
     public async Task<IReadOnlyList<DeviceReading>> ScanAsync(
@@ -119,6 +122,7 @@ internal sealed class PeripheralBatteryService : IDisposable
         }
 
         var merged = Merge(bluetooth, combinedWireless, xinput);
+        _lastKnown.Flush();
         return merged
             .OrderByDescending(reading => reading.IsConnected)
             .ThenBy(reading => KindOrder(reading.Kind))
