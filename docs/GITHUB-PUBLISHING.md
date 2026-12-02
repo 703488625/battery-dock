@@ -32,6 +32,9 @@ windows  wpf  dotnet  tray  battery  bluetooth  hid  logitech  razer  atk  mchos
 
 ## 3. 初始化并推送
 
+> 本文记录首次公开发布时的流程，命令中的 `1.0.0` 是首次发布示例。
+> 当前版本为 `1.1.4`，再次发布时请把示例版本号替换成当前版本（见 [RELEASE.md](RELEASE.md)）。
+
 ```powershell
 cd E:\电量工具
 git init -b main
