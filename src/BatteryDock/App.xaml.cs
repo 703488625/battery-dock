@@ -79,7 +79,7 @@ public partial class App : System.Windows.Application
             var xinputService = new XInputBatteryService(_isDemo);
             var mouseDpiService = new MouseDpiService(logitechService);
             _batteryService = new PeripheralBatteryService(
-                bluetoothService, wirelessHidService, logitechService, xinputService);
+                bluetoothService, wirelessHidService, logitechService, xinputService, _lastKnown);
             Logger.Info("步骤：创建视图模型");
             _viewModel = new MainViewModel(_batteryService, _settingsService, _isDemo);
             logitechService.DevicesChanged += OnLogitechDevicesChanged;

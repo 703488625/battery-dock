@@ -12,6 +12,7 @@ internal sealed class XInputBatteryService
 {
     private const uint ErrorSuccess = 0;
     private const byte BatteryDeviceTypeGamepad = 0;
+    private const byte BatteryDeviceTypeHeadset = 1;
     private const int SlotCount = 4;
 
     private readonly bool _demo;
@@ -28,7 +29,7 @@ internal sealed class XInputBatteryService
         if (_demo || !EnsureAvailable()) return Array.Empty<DeviceReading>();
 
         var now = DateTimeOffset.Now;
-        var states = new List<(int Slot, XInputBatteryType Type, XInputBatteryLevel Level)>();
+        var states = new List<(int Slot, XInputBatteryType Type, XInputBatteryLevel Level, bool IsHeadset)>();
 
         for (var slot = 0; slot < SlotCount; slot++)
         {
@@ -36,19 +37,36 @@ internal sealed class XInputBatteryService
             {
                 if (Native.XInputGetState((uint)slot, out _) != ErrorSuccess) continue;
 
-                var info = default(XInputBatteryInformation);
-                var result = Native.XInputGetBatteryInformation(
-                    (uint)slot, BatteryDeviceTypeGamepad, ref info);
+                var gamepad = default(XInputBatteryInformation);
+                var gamepadResult = Native.XInputGetBatteryInformation(
+                    (uint)slot, BatteryDeviceTypeGamepad, ref gamepad);
+
+                // The Xbox Wireless Headset occupies its own XInput slot and
+                // only answers the headset query. A gamepad-only scan misses it.
+                var headset = default(XInputBatteryInformation);
+                var headsetResult = Native.XInputGetBatteryInformation(
+                    (uint)slot, BatteryDeviceTypeHeadset, ref headset);
 
                 // A controller can be connected before it has reported battery
                 // data. Keep it visible as a waiting device instead of hiding it.
-                var type = result == ErrorSuccess
-                    ? (XInputBatteryType)info.BatteryType
+                var gamepadType = gamepadResult == ErrorSuccess
+                    ? (XInputBatteryType)gamepad.BatteryType
                     : XInputBatteryType.Disconnected;
-                var level = result == ErrorSuccess
-                    ? (XInputBatteryLevel)info.BatteryLevel
-                    : XInputBatteryLevel.Empty;
-                states.Add((slot, type, level));
+                var headsetType = headsetResult == ErrorSuccess
+                    ? (XInputBatteryType)headset.BatteryType
+                    : XInputBatteryType.Disconnected;
+
+                // Only treat the slot as a headset when it has no usable
+                // gamepad but reports a real battery. This avoids duplicating a
+                // wired stereo headset plugged into a controller.
+                var isHeadset = gamepadType == XInputBatteryType.Disconnected &&
+                                headsetType is XInputBatteryType.Alkaline or XInputBatteryType.Nimh;
+
+                var type = isHeadset ? headsetType : gamepadType;
+                var level = isHeadset
+                    ? (headsetResult == ErrorSuccess ? (XInputBatteryLevel)headset.BatteryLevel : XInputBatteryLevel.Empty)
+                    : (gamepadResult == ErrorSuccess ? (XInputBatteryLevel)gamepad.BatteryLevel : XInputBatteryLevel.Empty);
+                states.Add((slot, type, level, isHeadset));
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
             {
@@ -58,12 +76,32 @@ internal sealed class XInputBatteryService
             }
         }
 
+        var gamepadCount = states.Count(state => !state.IsHeadset);
+        var headsetCount = states.Count(state => state.IsHeadset);
+        var gamepadIndex = 0;
+        var headsetIndex = 0;
+
         var readings = new List<DeviceReading>(states.Count);
-        for (var index = 0; index < states.Count; index++)
+        foreach (var state in states)
         {
-            var state = states[index];
-            var name = states.Count == 1 ? "Xbox 手柄" : $"Xbox 手柄 {index + 1}";
-            readings.Add(CreateReading(state.Slot, state.Type, state.Level, name, now));
+            string name;
+            if (state.IsHeadset)
+            {
+                headsetIndex++;
+                name = headsetCount == 1
+                    ? "Xbox 无线耳机"
+                    : $"Xbox 无线耳机 {headsetIndex}";
+            }
+            else
+            {
+                gamepadIndex++;
+                name = gamepadCount == 1
+                    ? "Xbox 手柄"
+                    : $"Xbox 手柄 {gamepadIndex}";
+            }
+
+            readings.Add(CreateReading(
+                state.Slot, state.Type, state.Level, name, now, state.IsHeadset));
         }
 
         if (readings.Count > 0)
@@ -101,7 +139,8 @@ internal sealed class XInputBatteryService
         XInputBatteryType type,
         XInputBatteryLevel level,
         string name,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        bool isHeadset)
     {
         var isWired = type == XInputBatteryType.Wired;
         var battery = type is XInputBatteryType.Alkaline or XInputBatteryType.Nimh
@@ -109,9 +148,13 @@ internal sealed class XInputBatteryService
             : null;
         var unavailableReason = type switch
         {
-            XInputBatteryType.Wired => "USB 有线供电，无电池读数",
-            XInputBatteryType.Disconnected => "手柄尚未上报电量，按一下手柄",
-            XInputBatteryType.Unknown => "手柄暂未提供电量",
+            XInputBatteryType.Wired => isHeadset
+                ? "有线供电，无电池读数"
+                : "USB 有线供电，无电池读数",
+            XInputBatteryType.Disconnected => isHeadset
+                ? "耳机尚未上报电量，戴上或按一下耳机"
+                : "手柄尚未上报电量，按一下手柄",
+            XInputBatteryType.Unknown => isHeadset ? "耳机暂未提供电量" : "手柄暂未提供电量",
             _ => string.Empty
         };
 
@@ -120,7 +163,7 @@ internal sealed class XInputBatteryService
             Key = $"xinput:{slot}",
             Name = name,
             Address = $"XInput 槽位 {slot + 1}",
-            Kind = DeviceKind.Gamepad,
+            Kind = isHeadset ? DeviceKind.Headset : DeviceKind.Gamepad,
             Transport = isWired ? DeviceTransport.Usb : DeviceTransport.Wireless24G,
             IsConnected = true,
             Battery = battery,

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using BatteryDock.Models;
 using BatteryDock.Services;
@@ -216,7 +217,33 @@ internal sealed class SettingsViewModel : INotifyPropertyChanged
 
     public string ThresholdSummary => $"低于 {Thresholds[_thresholdIndex]}% 时提醒";
 
-    public string VersionText => "电量坞 1.0 · 支持蓝牙与 2.4G · 数据仅在本机读取";
+    public string VersionText =>
+        $"电量坞 {AppVersion.Display} · 支持蓝牙与 2.4G · 数据仅在本机读取";
+
+    private static class AppVersion
+    {
+        // Use the informational version so a build without a bumped
+        // FileVersion still shows the real release number.
+        public static string Display { get; } = Resolve();
+
+        private static string Resolve()
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            var informational = assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+                .InformationalVersion;
+            if (!string.IsNullOrWhiteSpace(informational))
+            {
+                var plus = informational.IndexOf('+');
+                return plus > 0 ? informational[..plus] : informational;
+            }
+
+            var version = assembly.GetName().Version;
+            return version == null
+                ? "未知版本"
+                : $"{version.Major}.{version.Minor}.{version.Build}";
+        }
+    }
 
     public int RefreshSecondsValue => RefreshSeconds[_refreshIndex];
 

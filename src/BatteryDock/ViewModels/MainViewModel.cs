@@ -358,6 +358,14 @@ internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             return true;
         }
 
+        // The Xbox Wireless Headset is an explicitly supported device, so show
+        // it even when "show headsets and other devices" is off. Bluetooth
+        // headsets still follow that setting.
+        if (reading.Kind == DeviceKind.Headset && XboxReadingFilter.IsXInput(reading))
+        {
+            return true;
+        }
+
         // Unknown devices are kept only when they actually report a battery or
         // are currently connected, so unrelated paired phones stay hidden.
         return reading.Kind == DeviceKind.Other && (reading.HasBattery || reading.IsConnected);
