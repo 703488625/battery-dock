@@ -7,6 +7,27 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-03
+
+### Added
+
+- YJX-CHIP 2.4G receivers (`A8A5:2255`, replacement / wired `A8A4:2255`)
+  used by AULA SC311, EWEADN G5 and similar mice: 65-byte vendor command
+  channel on usage page `0xFF01`, command `0x30`, level at reply byte 9 and
+  a USB-power flag at byte 10. Verified on an AULA SC311 receiver at 90%.
+- Connected Bluetooth peripherals without a Battery Service now show
+  “未读取到蓝牙电量，设备可能未开放 Battery Service” instead of a bare dash.
+  AULA SC311 over BLE exposes only HID and Freqchip OTA; there is no
+  `0x180F` service.
+- Logitech long device names are read in 16-byte chunks: `0x0005` function 0
+  returns the length, function 1 takes an offset. This un-truncates names such
+  as “G Pro Wireless Gaming Mouse” (previously “G Pro Wireless G”).
+- Logitech Blue microphones, speakers and soundbars (`046D:0Axx`, except known
+  battery headsets) are no longer treated as mice.
+- Paired BLE peripherals whose PnP node omits `System.Devices.Aep.IsConnected`
+  get one bounded GATT read; a valid 0–100 battery marks them online instead of
+  hiding them.
+
 ## [1.1.4] - 2026-12-02
 
 ### Added
@@ -181,6 +202,7 @@ First public release.
   implemented with layered translucency, ambient gradients, and highlights.
 - The executable is unsigned, so Windows SmartScreen may warn on first launch.
 
+[1.1.5]: https://github.com/703488625/battery-dock/releases/tag/v1.1.5
 [1.1.4]: https://github.com/703488625/battery-dock/releases/tag/v1.1.4
 [1.1.3]: https://github.com/703488625/battery-dock/releases/tag/v1.1.3
 [1.1.2]: https://github.com/703488625/battery-dock/releases/tag/v1.1.2

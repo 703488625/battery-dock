@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -324,6 +324,7 @@ internal sealed class LogitechHidppService : IDisposable
             {
                 try
                 {
+                    if (IsAudioOnlyPeripheral(device)) continue;
                     if (IsHidppEndpoint(device))
                     {
                         candidates.Add(device);
@@ -640,6 +641,33 @@ internal sealed class LogitechHidppService : IDisposable
             Origin = origin,
             ObservedAt = observedAt
         };
+    }
+
+    /// <summary>
+    /// Blue microphones and desktop speakers also expose a 0xFF00 HID++
+    /// endpoint and answer pings, but have no battery feature. Without this
+    /// filter they would appear as a wired mouse with no reading. The
+    /// 0x0A00-0x0AFF range is Logitech audio; a few headsets in that range do
+    /// have batteries and must stay eligible.
+    /// </summary>
+    private static bool IsAudioOnlyPeripheral(HidDevice device)
+    {
+        var productId = device.ProductID;
+        if (productId is 0x0ABA or 0x0AB5 or 0x0A87 or 0x0A66 or 0x0AFE or 0x0AC4)
+        {
+            return false;
+        }
+
+        if (productId is >= 0x0A00 and <= 0x0AFF) return true;
+
+        var name = SafeProductName(device).ToUpperInvariant();
+        return name.Contains("YETI", StringComparison.Ordinal) ||
+               name.Contains("MICROPHONE", StringComparison.Ordinal) ||
+               name.Contains("麦克风", StringComparison.Ordinal) ||
+               name.Contains("SPEAKER", StringComparison.Ordinal) ||
+               name.Contains("音箱", StringComparison.Ordinal) ||
+               name.Contains("SOUNDBAR", StringComparison.Ordinal) ||
+               name.Contains("回音壁", StringComparison.Ordinal);
     }
 
     private static bool IsHidppEndpoint(HidDevice device)
@@ -1713,10 +1741,51 @@ internal sealed class LogitechHidppService : IDisposable
             var feature = GetFeatureIndex(deviceIndex, FeatureDeviceName, cancellationToken);
             if (feature == 0) return null;
 
-            var payload = Call(deviceIndex, feature, 0x01,
-                new byte[] { 0x00 }, 500, cancellationToken);
-            if (payload == null || payload.Length == 0) return null;
+            // Function 0 returns the full name length; function 1 takes a byte
+            // offset and returns at most 16 bytes. Reading only offset 0 (the
+            // old behaviour) truncated names such as "G Pro Wireless Gaming
+            // Mouse" to "G Pro Wireless G".
+            var lengthPayload = Call(deviceIndex, feature, 0x00,
+                Array.Empty<byte>(), 500, cancellationToken);
+            var length = lengthPayload is { Length: >= 1 } ? lengthPayload[0] : 0;
 
+            if (length == 0 || length > 128)
+            {
+                var single = Call(deviceIndex, feature, 0x01,
+                    new byte[] { 0x00 }, 500, cancellationToken);
+                return DecodeName(single);
+            }
+
+            var bytes = new List<byte>(length);
+            for (var offset = 0; offset < length; offset += 16)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var chunk = Call(deviceIndex, feature, 0x01,
+                    new[] { (byte)offset }, 500, cancellationToken);
+                if (chunk == null || chunk.Length == 0) break;
+
+                var terminated = false;
+                foreach (var value in chunk)
+                {
+                    if (value == 0)
+                    {
+                        terminated = true;
+                        break;
+                    }
+
+                    bytes.Add(value);
+                    if (bytes.Count >= length) break;
+                }
+
+                if (terminated || bytes.Count >= length) break;
+            }
+
+            return DecodeName(bytes.Count == 0 ? null : bytes.ToArray());
+        }
+
+        private static string? DecodeName(byte[]? payload)
+        {
+            if (payload == null || payload.Length == 0) return null;
             var name = Encoding.UTF8.GetString(payload).TrimEnd('\0').Trim();
             return name.Length > 0 ? name : null;
         }

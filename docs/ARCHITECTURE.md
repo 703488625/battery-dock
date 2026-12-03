@@ -79,6 +79,7 @@ sequenceDiagram
 - **预览合并**：蓝牙先返回时不会用空/局部结果清空面板，`MainViewModel.MergeReadings` 会保留当前卡片，等最终结果再替换。
 - **原地更新**：`SyncDevices` 按设备 Key 更新现有 `DeviceItemViewModel`，不会先 `Clear()` 再重建列表。
 - **超时隔离**：蓝牙最多等 15 秒；罗技扫描最多 8 秒；2.4G 厂商查询各自有短超时。一个协议卡住不会阻塞整个面板。
+- **BLE 在线兜底**：部分 BLE HID 键鼠不上报 `System.Devices.Aep.IsConnected`。对已配对、有 LE 端点且类型为键鼠/手柄/耳机的设备，在 2 秒预算内尝试一次 GATT 读取；读到合法电量即视为在线，避免“能读电量却被判离线”而隐藏。
 - **BLE 重试**：GATT 服务/特征发现或读取返回 `Unreachable` 时，释放当前 `BluetoothLEDevice` / `GattDeviceService`，等待 800ms 后重开，最多 3 次；`AccessDenied` 等确定性失败不重试。
 - **XInput 去重**：Xbox 适配器 / USB 手柄通过 XInput 读取；蓝牙 Xbox 手柄也占用一个 XInput 槽位，因此按 `max(0, 无线槽位数 - 已连接蓝牙 Xbox 数)` 保留适配器条目，蓝牙精确百分比优先。预览阶段同样会做一次去重，避免同一台手柄短暂出现两张卡片。
 - **上次电量**：读数失败时按稳定 Key 查 `last-known.json`。`Remember` 只更新内存并标记脏数据，一次完整扫描结束后由 `PeripheralBatteryService` 调用一次 `Flush()` 落盘，避免每台设备重写整个文件；退出时仍会 `Save()`。

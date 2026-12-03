@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using BatteryDock.Models;
 using Windows.Devices.Bluetooth;
@@ -208,6 +208,7 @@ internal sealed class BluetoothBatteryService : IDisposable
     private async Task<DeviceReading> ReadGroupAsync(DeviceGroup group, CancellationToken cancellationToken)
     {
         var kind = group.Kind;
+        var isConnected = group.IsConnected;
         int? freshBattery = null;
 
         if (group.IsConnected)
@@ -233,12 +234,54 @@ internal sealed class BluetoothBatteryService : IDisposable
 
             if (!freshBattery.HasValue) freshBattery = group.PropertyBattery;
         }
+        else if (ShouldProbeOfflineLe(group))
+        {
+            // Some BLE HID peripherals do not report System.Devices.Aep.IsConnected,
+            // so the PnP "connected" flag can be false while the GATT battery
+            // service is perfectly readable. Give paired peripherals one short
+            // attempt and treat a valid reading as proof that they are online.
+            var leEndpoint = group.Endpoints.FirstOrDefault(endpoint => endpoint.IsLe);
+            if (leEndpoint != null)
+            {
+                using var fallbackCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                fallbackCts.CancelAfter(TimeSpan.FromSeconds(2));
+                try
+                {
+                    var outcome = await TryReadLeBatteryAsync(leEndpoint, fallbackCts.Token);
+                    if (outcome.Battery.HasValue)
+                    {
+                        freshBattery = outcome.Battery;
+                        kind = PreferKind(kind, outcome.Kind);
+                        isConnected = true;
+                    }
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // Bounded probe; a sleeping device just stays offline.
+                }
+            }
+        }
 
-        return CreateReading(group, freshBattery, kind, freshBattery.HasValue ? DateTimeOffset.Now : null);
+        return CreateReading(
+            group, freshBattery, kind,
+            freshBattery.HasValue ? DateTimeOffset.Now : null,
+            isConnected);
+    }
+
+    private static bool ShouldProbeOfflineLe(DeviceGroup group)
+    {
+        if (!group.Endpoints.Any(endpoint => endpoint.IsPaired)) return false;
+        if (!group.Endpoints.Any(endpoint => endpoint.IsLe)) return false;
+        return group.Kind != DeviceKind.Other ||
+               KindFromName(group.Name) != DeviceKind.Other;
     }
 
     private DeviceReading CreateReading(
-        DeviceGroup group, int? freshBattery, DeviceKind? kind, DateTimeOffset? observedAt)
+        DeviceGroup group,
+        int? freshBattery,
+        DeviceKind? kind,
+        DateTimeOffset? observedAt,
+        bool? connected = null)
     {
         var resolvedKind = kind ?? group.Kind;
         var lastKnown = _lastKnown.Get(group.Key);
@@ -260,6 +303,14 @@ internal sealed class BluetoothBatteryService : IDisposable
             if (resolvedKind == DeviceKind.Other) resolvedKind = lastKnown.Kind;
         }
 
+        // Several BLE peripherals (AULA SC311 and similar chipsets) only expose
+        // HID and an OTA service over Bluetooth; there is no Battery Service at
+        // all. Say so instead of showing a bare dash.
+        var isOnline = connected ?? group.IsConnected;
+        var unavailableReason = isOnline && !battery.HasValue
+            ? "未读取到蓝牙电量，设备可能未开放 Battery Service"
+            : string.Empty;
+
         return new DeviceReading
         {
             Key = group.Key,
@@ -267,10 +318,11 @@ internal sealed class BluetoothBatteryService : IDisposable
             Address = FormatAddress(group.Address),
             Kind = resolvedKind,
             Transport = DeviceTransport.Bluetooth,
-            IsConnected = group.IsConnected,
+            IsConnected = connected ?? group.IsConnected,
             Battery = battery,
             Origin = origin,
-            ObservedAt = batteryTime
+            ObservedAt = batteryTime,
+            UnavailableReason = unavailableReason
         };
     }
 
