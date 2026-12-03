@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你愿意帮 BatteryDock 适配更多设备。这个项目很小，维护重点是**可验证、可回退、只读优先**。
+感谢你愿意帮 Xingmai 适配更多设备。这个项目很小，维护重点是**可验证、可回退、只读优先**。
 
 ## 先开 Issue
 
@@ -22,7 +22,7 @@
 2. 应用版本 / Release tag
 3. 设备型号和 VID/PID
 4. 复现步骤
-5. `%LOCALAPPDATA%\BatteryDock\app.log` 的相关片段
+5. `%LOCALAPPDATA%\Xingmai\app.log` 的相关片段
 6. 如果涉及 UI，附截图（注意遮挡个人信息）
 
 日志可能包含设备名称和路径，提交前请检查。
@@ -50,8 +50,8 @@
 
 ```powershell
 dotnet build src\BatteryDock\BatteryDock.csproj -c Release
-.\dist\BatteryDock.exe --demo --show
-.\dist\BatteryDock.exe --show --verbose
+.\dist\Xingmai.exe --demo --show
+.\dist\Xingmai.exe --show --verbose
 ```
 
 手动检查清单见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#手动测试清单)。

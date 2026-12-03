@@ -42,7 +42,10 @@
 | Xbox 无线适配器 / USB XInput 电量 | 🧪 代码已接入，未实机验证 |
 | Xbox 无线耳机 XInput 耳机通道 | 🧪 代码已接入，本机无耳机；确认不影响现有手柄扫描 |
 | 上次电量批量落盘 | ✅ 实测一次完整刷新只写一次 `last-known.json`（8 台设备 1 次写入） |
-| 设置页版本号 | ✅ 动态读取程序集版本，1.1.4 实测显示正确 |
+| 设置页版本号 | ✅ 动态读取程序集版本，1.1.7 实测显示“星脉 1.1.7” |
+| 更名后程序集 / exe | ✅ 发布产物为 `Xingmai.exe`，FileVersion `1.1.7.0`，界面标题为“星脉” |
+| 数据目录迁移 | ✅ 首次启动复制旧 `settings.json` / `last-known.json`，设置哈希一致，不覆盖新目录已有文件 |
+| 开机启动迁移 | ✅ 构造旧 `BatteryDock` Run 值后启动，旧值删除并写入指向 `Xingmai.exe --tray` 的新值（测试后已清理） |
 | Xbox 蓝牙 + 适配器混合去重 | 🧪 仅有逻辑实现，无硬件验证 |
 | DualSense USB 电量 / 充电 | 🧪 代码已接入，本机无 DualSense；USB byte53 合成帧验证 |
 | DualSense 蓝牙电量 / 充电 | 🧪 代码已接入，本机无 DualSense；BT byte54 合成帧验证 |
@@ -91,14 +94,14 @@
 ## 复测命令
 
 ```powershell
-.\dist\BatteryDock.exe --demo --show --verbose
-.\dist\BatteryDock.exe --show --verbose
+.\dist\Xingmai.exe --demo --show --verbose
+.\dist\Xingmai.exe --show --verbose
 ```
 
 日志：
 
 ```text
-%LOCALAPPDATA%\BatteryDock\app.log
+%LOCALAPPDATA%\Xingmai\app.log
 ```
 
 提交问题时请附上设备型号、VID/PID、连接方式和日志片段。

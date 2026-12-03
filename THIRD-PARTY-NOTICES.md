@@ -1,6 +1,6 @@
 # Third-party notices
 
-BatteryDock is an independent implementation. The following projects provided
+Xingmai is an independent implementation. The following projects provided
 protocol documentation, ideas or libraries. No vendor software is required or
 bundled.
 
@@ -34,7 +34,7 @@ bundled.
   <https://github.com/94leon/XboxControllerBatteryMonitor>
 - **NiyaShy/XB1ControllerBatteryIndicator** (GPL-2.0) — XInput battery type /
   level semantics and multi-slot polling behavior. Only API facts were used;
-  no source code from this GPL project is included in BatteryDock.
+  no source code from this GPL project is included in Xingmai.
   <https://github.com/NiyaShy/XB1ControllerBatteryIndicator>
 
 ## Controller battery references
@@ -100,7 +100,7 @@ bundled.
   adaptation notes, including Logitech DPI features `0x2201` / `0x2202` and
   report-rate features `0x8060` / `0x8061`.
   Only protocol facts were used; no source code from this GPL project is
-  included in BatteryDock.
+  included in Xingmai.
   <https://github.com/Ferris-echo/FerrisPulse>
 - **naseaoi/atktool** (ISC) — COMPX / HECHI ATK-VXE mouse battery protocols,
   report ids and charge-flag interpretation.
@@ -115,13 +115,13 @@ bundled.
 - **yixing233/logi-tray** (GPL-3.0) — Logitech HID++ 2.0 battery feature order
   (`0x1004`, `0x1000`, `0x0104`, `0x1001`, `0x1F20`), capability-bit and
   voltage-curve semantics. Only protocol facts were used; no source code from
-  this GPL project is included in BatteryDock.
+  this GPL project is included in Xingmai.
   <https://github.com/yixing233/logi-tray>
 - **andyvorld/LGSTrayBattery** (GPL-3.0) — HID++ 2.0 device type/name semantics,
   `0x0003` stable identity reads, receiver `0x41` arrival/removal notifications,
   and the “PRO X Wireless” naming ambiguity for the G PRO X SUPERLIGHT
   (`046D:C547`). Only protocol facts and design ideas were used; no source code
-  from this GPL project is included in BatteryDock.
+  from this GPL project is included in Xingmai.
   <https://github.com/andyvorld/LGSTrayBattery>
 - **Linux kernel `hid-logitech-hidpp` / Solaar** — upstream documentation for
   Logitech battery status codes and voltage-to-percentage approximation.

@@ -32,7 +32,7 @@ try {
 
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish 失败。" }
 
-    $exe = Join-Path $outPath "BatteryDock.exe"
+    $exe = Join-Path $outPath "Xingmai.exe"
     if (-not (Test-Path -LiteralPath $exe)) {
         throw "发布完成但没有找到 $exe。"
     }
@@ -41,7 +41,7 @@ try {
     $sumPath = "$exe.sha256"
     [IO.File]::WriteAllText(
         $sumPath,
-        "$hash  BatteryDock.exe`n",
+        "$hash  Xingmai.exe`n",
         [Text.UTF8Encoding]::new($false)
     )
 

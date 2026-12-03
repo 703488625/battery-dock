@@ -1,6 +1,6 @@
 # 架构说明
 
-BatteryDock（电量坞）是一个 Windows 托盘应用，负责把蓝牙、Windows 电量属性和多种 2.4 GHz HID 私有协议汇总成一份设备电量列表。项目刻意保持小而直接：没有后台服务、没有网络、没有厂商 SDK。
+Xingmai（星脉）是一个 Windows 托盘应用，负责把蓝牙、Windows 电量属性和多种 2.4 GHz HID 私有协议汇总成一份设备电量列表。项目刻意保持小而直接：没有后台服务、没有网络、没有厂商 SDK。
 
 ## 总览
 
@@ -107,9 +107,9 @@ sequenceDiagram
 ## 持久化
 
 ```text
-%LOCALAPPDATA%\BatteryDock\settings.json
-%LOCALAPPDATA%\BatteryDock\last-known.json
-%LOCALAPPDATA%\BatteryDock\app.log
+%LOCALAPPDATA%\Xingmai\settings.json
+%LOCALAPPDATA%\Xingmai\last-known.json
+%LOCALAPPDATA%\Xingmai\app.log
 ```
 
 - `settings.json`：主题、刷新频率、低电量阈值、免打扰、显示选项、开机启动状态。

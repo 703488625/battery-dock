@@ -34,9 +34,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
-          $zip = "release/BatteryDock-${{ github.ref_name }}-win-x64.zip"
+          $zip = "release/Xingmai-${{ github.ref_name }}-win-x64.zip"
           $files = @(
-            "artifacts/BatteryDock.exe",
+            "artifacts/Xingmai.exe",
             "README.md",
             "使用说明.txt",
             "LICENSE",

@@ -6,8 +6,8 @@
 
 在 GitHub 上新建一个**空仓库**（不要勾选自动生成 README / .gitignore / LICENSE）：
 
-- 推荐仓库名：`battery-dock`
-- 显示名：`BatteryDock / 电量坞`
+- 推荐仓库名：`xingmai`
+- 显示名：`Xingmai / 星脉`
 - 可见性：Public
 - Description：
 
@@ -23,7 +23,7 @@ windows  wpf  dotnet  tray  battery  bluetooth  hid  logitech  razer  atk  mchos
 
 ## 2. 仓库名与链接
 
-当前文档按 `703488625/battery-dock` 配置。如果 fork、改名或迁移账号，需要同步更新：
+当前文档按 `703488625/xingmai` 配置。如果 fork、改名或迁移账号，需要同步更新：
 
 - `README.md` 的下载链接和 CI / Release 徽章
 - `CHANGELOG.md` 的 release 链接
@@ -33,14 +33,14 @@ windows  wpf  dotnet  tray  battery  bluetooth  hid  logitech  razer  atk  mchos
 ## 3. 初始化并推送
 
 > 本文记录首次公开发布时的流程，命令中的 `1.0.0` 是首次发布示例。
-> 当前版本为 `1.1.4`，再次发布时请把示例版本号替换成当前版本（见 [RELEASE.md](RELEASE.md)）。
+> 当前版本为 `1.1.7`，再次发布时请把示例版本号替换成当前版本（见 [RELEASE.md](RELEASE.md)）。
 
 ```powershell
 cd E:\电量工具
 git init -b main
 git add .
-git commit -m "Initial public release: BatteryDock 1.0.0"
-git remote add origin https://github.com/703488625/battery-dock.git
+git commit -m "Initial public release: Xingmai 1.0.0"
+git remote add origin https://github.com/703488625/xingmai.git
 git push -u origin main
 ```
 
@@ -71,7 +71,7 @@ git push origin v1.0.0
 工作流会：
 
 1. 发布自包含单文件
-2. 打包 `BatteryDock-v1.0.0-win-x64.zip`
+2. 打包 `Xingmai-v1.0.0-win-x64.zip`
 3. 生成 SHA-256
 4. 创建 Release 并上传资产
 
@@ -84,8 +84,8 @@ git push origin v1.0.0
 然后到 GitHub → Releases → Draft a new release，上传：
 
 ```text
-release\BatteryDock-v1.0.0-win-x64.zip
-release\BatteryDock-v1.0.0-win-x64.zip.sha256
+release\Xingmai-v1.0.0-win-x64.zip
+release\Xingmai-v1.0.0-win-x64.zip.sha256
 ```
 
 Release notes 可以直接使用 `CHANGELOG.md` 的 `[1.0.0]` 段落。
@@ -103,7 +103,7 @@ Release notes 可以直接使用 `CHANGELOG.md` 的 `[1.0.0]` 段落。
 ## 7. 发布后检查
 
 - [ ] README 的 Release 链接可打开
-- [ ] zip 下载后能解压，`BatteryDock.exe` 能运行
+- [ ] zip 下载后能解压，`Xingmai.exe` 能运行
 - [ ] `.sha256` 与 zip 匹配
 - [ ] CI badge（如果已加）显示绿色
 - [ ] Issue 模板能正常打开
@@ -123,7 +123,7 @@ artifacts/
 bin/
 obj/
 *.log
-电量坞.lnk
+星脉.lnk
 ```
 
 发布包走 GitHub Releases，不进入 Git 历史。

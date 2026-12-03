@@ -7,13 +7,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>BatteryDock</RootNamespace>
-    <AssemblyName>BatteryDock</AssemblyName>
-    <Version>1.1.6</Version>
-    <FileVersion>1.1.6.0</FileVersion>
-    <Product>电量坞</Product>
-    <AssemblyTitle>电量坞</AssemblyTitle>
+    <AssemblyName>Xingmai</AssemblyName>
+    <Version>1.1.7</Version>
+    <FileVersion>1.1.7.0</FileVersion>
+    <Product>星脉</Product>
+    <AssemblyTitle>星脉</AssemblyTitle>
     <Description>简洁的蓝牙与 2.4G 键鼠、手柄电量托盘工具</Description>
-    <Company>BatteryDock</Company>
+    <Company>Xingmai</Company>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>

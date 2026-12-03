@@ -36,7 +36,7 @@ internal static class ThemeManager
 
         var isDark = IsDark(mode);
         var source = new Uri(
-            $"pack://application:,,,/BatteryDock;component/Themes/{(isDark ? "Dark" : "Light")}.xaml",
+            $"pack://application:,,,/Xingmai;component/Themes/{(isDark ? "Dark" : "Light")}.xaml",
             UriKind.Absolute);
 
         var dictionaries = application.Resources.MergedDictionaries;

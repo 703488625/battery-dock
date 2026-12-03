@@ -13,8 +13,8 @@
 ## 获取源码与构建
 
 ```powershell
-git clone https://github.com/YOUR_GITHUB_USERNAME/battery-dock.git
-cd battery-dock
+git clone https://github.com/YOUR_GITHUB_USERNAME/xingmai.git
+cd xingmai
 dotnet restore src\BatteryDock\BatteryDock.csproj
 dotnet build src\BatteryDock\BatteryDock.csproj -c Release
 ```
@@ -36,25 +36,25 @@ dotnet publish src\BatteryDock\BatteryDock.csproj `
   -o dist
 ```
 
-输出：`dist\BatteryDock.exe`（约 70 MB，不依赖已安装的 .NET 运行时）。
+输出：`dist\Xingmai.exe`（约 70 MB，不依赖已安装的 .NET 运行时）。
 
 ## 运行与调试
 
 ```text
-BatteryDock.exe              正常启动，留在托盘
-BatteryDock.exe --show       启动后直接打开面板
-BatteryDock.exe --settings   启动后直接打开设置页
-BatteryDock.exe --demo       演示模式（假数据，不读写真实设备）
-BatteryDock.exe --verbose    输出详细日志
-BatteryDock.exe --dump-hid   导出 HID 诊断报告并打开
-BatteryDock.exe --tray       静默启动（开机启动项使用）
+Xingmai.exe              正常启动，留在托盘
+Xingmai.exe --show       启动后直接打开面板
+Xingmai.exe --settings   启动后直接打开设置页
+Xingmai.exe --demo       演示模式（假数据，不读写真实设备）
+Xingmai.exe --verbose    输出详细日志
+Xingmai.exe --dump-hid   导出 HID 诊断报告并打开
+Xingmai.exe --tray       静默启动（开机启动项使用）
 ```
 
 调试时建议：
 
-1. 先启动 `BatteryDock.exe --demo --show`，确认 UI 和主题没问题。
+1. 先启动 `Xingmai.exe --demo --show`，确认 UI 和主题没问题。
 2. 再启动 `--verbose`，查看真实设备日志。
-3. 日志文件：`%LOCALAPPDATA%\BatteryDock\app.log`。
+3. 日志文件：`%LOCALAPPDATA%\Xingmai\app.log`。
 4. 如果托盘图标在 `^` 里，把它拖到任务栏固定，方便反复打开。
 5. 单实例：重复启动会通知已有实例，不会多开。
 

@@ -2,15 +2,15 @@
 
 ## 版本约定
 
-- 使用语义化版本：`MAJOR.MINOR.PATCH`，Git tag 为 `v1.1.6`。
-- 当前版本：`v1.1.6`；首次公开版本：`v1.0.0`。
+- 使用语义化版本：`MAJOR.MINOR.PATCH`，Git tag 为 `v1.1.7`。
+- 当前版本：`v1.1.7`；首次公开版本：`v1.0.0`。
 - 只在协议/功能/兼容性发生变化时升版本；文档修正可以只更新 README。
 
 版本号写在 `src/BatteryDock/BatteryDock.csproj`：
 
 ```xml
-<Version>1.1.6</Version>
-<FileVersion>1.1.6.0</FileVersion>
+<Version>1.1.7</Version>
+<FileVersion>1.1.7.0</FileVersion>
 ```
 
 ## 发布前检查
@@ -33,26 +33,26 @@
 输出：
 
 ```text
-dist\BatteryDock.exe
-dist\BatteryDock.exe.sha256
+dist\Xingmai.exe
+dist\Xingmai.exe.sha256
 ```
 
 ## 生成发布压缩包
 
 ```powershell
-.\scripts\release.ps1 -Version 1.1.6
+.\scripts\release.ps1 -Version 1.1.7
 ```
 
 输出：
 
 ```text
-release\BatteryDock-v1.1.6-win-x64.zip
-release\BatteryDock-v1.1.6-win-x64.zip.sha256
+release\Xingmai-v1.1.7-win-x64.zip
+release\Xingmai-v1.1.7-win-x64.zip.sha256
 ```
 
 压缩包包含：
 
-- `BatteryDock.exe`
+- `Xingmai.exe`
 - `README.md`
 - `使用说明.txt`
 - `LICENSE`
@@ -69,8 +69,8 @@ release\BatteryDock-v1.1.6-win-x64.zip.sha256
 4. 创建 GitHub Release 并上传资产
 
 ```powershell
-git tag v1.1.6
-git push origin v1.1.6
+git tag v1.1.7
+git push origin v1.1.7
 ```
 
 工作流完成后，在 Releases 页面检查：
@@ -82,10 +82,10 @@ git push origin v1.1.6
 
 ## 手动发布（没有 Actions 时）
 
-1. 本地执行 `.\scripts\release.ps1 -Version 1.1.6`
+1. 本地执行 `.\scripts\release.ps1 -Version 1.1.7`
 2. 打开 GitHub → Releases → Draft a new release
-3. Tag 选择 `v1.1.6`（或新建）
-4. 上传 `release\BatteryDock-v1.1.6-win-x64.zip` 和 `.sha256`
+3. Tag 选择 `v1.1.7`（或新建）
+4. 上传 `release\Xingmai-v1.1.7-win-x64.zip` 和 `.sha256`
 5. 粘贴 `CHANGELOG.md` 对应段落
 6. 发布
 
@@ -102,14 +102,14 @@ git push origin v1.1.6
 用户可以用 PowerShell 验证：
 
 ```powershell
-Get-FileHash .\BatteryDock-v1.1.6-win-x64.zip -Algorithm SHA256
-Get-Content .\BatteryDock-v1.1.6-win-x64.zip.sha256
+Get-FileHash .\Xingmai-v1.1.7-win-x64.zip -Algorithm SHA256
+Get-Content .\Xingmai-v1.1.7-win-x64.zip.sha256
 ```
 
 或直接验证 exe：
 
 ```powershell
-Get-FileHash .\BatteryDock.exe -Algorithm SHA256
+Get-FileHash .\Xingmai.exe -Algorithm SHA256
 ```
 
 ## 回滚
@@ -126,7 +126,7 @@ Get-FileHash .\BatteryDock.exe -Algorithm SHA256
 
 - `dist/`、`release/`、`artifacts/`
 - `.dotnet/`、`.nuget/`、`bin/`、`obj/`
-- 本地日志、截图临时文件、`电量坞.lnk`
+- 本地日志、截图临时文件、`星脉.lnk`
 
 GitHub Release 资产由 CI 或手动上传，不进入 Git 历史。
 

@@ -218,7 +218,7 @@ internal sealed class SettingsViewModel : INotifyPropertyChanged
     public string ThresholdSummary => $"低于 {Thresholds[_thresholdIndex]}% 时提醒";
 
     public string VersionText =>
-        $"电量坞 {AppVersion.Display} · 支持蓝牙与 2.4G · 数据仅在本机读取";
+        $"星脉 {AppVersion.Display} · 支持蓝牙与 2.4G · 数据仅在本机读取";
 
     private static class AppVersion
     {

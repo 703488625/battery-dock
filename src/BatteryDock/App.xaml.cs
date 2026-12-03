@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using BatteryDock.Models;
@@ -37,7 +37,7 @@ public partial class App : System.Windows.Application
 
         var options = ParseArguments(e.Args);
         Logger.Initialize(options.Verbose);
-        Logger.Info($"启动电量坞，参数：{string.Join(" ", e.Args)}");
+        Logger.Info($"启动星脉，参数：{string.Join(" ", e.Args)}");
 
         if (options.DumpHid)
         {
@@ -52,7 +52,7 @@ public partial class App : System.Windows.Application
 
         try
         {
-            _instanceMutex = new Mutex(true, @"Local\BatteryDock.SingleInstance", out var createdNew);
+            _instanceMutex = new Mutex(true, @"Local\Xingmai.SingleInstance", out var createdNew);
             if (!createdNew)
             {
                 SignalExistingInstance();
@@ -61,11 +61,12 @@ public partial class App : System.Windows.Application
             }
             _ownsInstanceMutex = true;
 
-            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\BatteryDock.Show");
+            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Xingmai.Show");
             _showEventRegistration = ThreadPool.RegisterWaitForSingleObject(
                 _showEvent, OnShowSignal, null, Timeout.Infinite, false);
 
             _isDemo = options.Demo;
+            StartupService.MigrateLegacy();
             Logger.Info("步骤：读取设置");
             _settingsService = new SettingsService();
             Logger.Info("步骤：应用主题");
@@ -113,8 +114,8 @@ public partial class App : System.Windows.Application
         {
             Logger.Error("启动", ex);
             System.Windows.MessageBox.Show(
-                "电量坞启动失败。\n\n" + ex.Message,
-                "电量坞",
+                "星脉启动失败。\n\n" + ex.Message,
+                "星脉",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             Cleanup();
@@ -158,7 +159,7 @@ public partial class App : System.Windows.Application
                     if (!_isExiting && _popup?.IsVisible != true)
                     {
                         _tray?.ShowBalloon(
-                            "电量坞已在托盘运行",
+                            "星脉已在托盘运行",
                             "点击任务栏中的电池图标，查看蓝牙键盘、鼠标和手柄电量。",
                             Forms.ToolTipIcon.Info);
                     }
@@ -167,7 +168,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            Logger.Error("初始化电量坞", ex);
+            Logger.Error("初始化星脉", ex);
         }
     }
 
@@ -281,11 +282,11 @@ public partial class App : System.Windows.Application
         string tooltip;
         if (connected.Count == 0)
         {
-            tooltip = "电量坞 · 暂无连接设备";
+            tooltip = "星脉 · 暂无连接设备";
         }
         else if (withBattery.Count == 0)
         {
-            tooltip = $"电量坞 · 已连接 {connected.Count} 台设备";
+            tooltip = $"星脉 · 已连接 {connected.Count} 台设备";
         }
         else
         {
@@ -303,7 +304,7 @@ public partial class App : System.Windows.Application
             {
                 parts.Add($"等 {connected.Count} 台");
             }
-            tooltip = "电量坞 · " + string.Join(" · ", parts);
+            tooltip = "星脉 · " + string.Join(" · ", parts);
         }
 
         _tray.Update(tooltip, state);
@@ -472,7 +473,7 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            if (EventWaitHandle.TryOpenExisting(@"Local\BatteryDock.Show", out var handle))
+            if (EventWaitHandle.TryOpenExisting(@"Local\Xingmai.Show", out var handle))
             {
                 handle.Set();
                 handle.Dispose();
@@ -639,7 +640,7 @@ public partial class App : System.Windows.Application
         {
             System.Windows.MessageBox.Show(
                 "HID 诊断导出失败。\n\n" + ex.Message,
-                "电量坞",
+                "星脉",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
