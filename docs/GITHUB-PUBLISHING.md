@@ -98,7 +98,7 @@ Release notes 可以直接使用 `CHANGELOG.md` 的 `[1.0.0]` 段落。
 - **Actions**：允许 GitHub Actions；Release workflow 需要 `contents: write`。
 - **Branches**：保护 `main`，要求 PR 通过 `build` 检查（可选）。
 - **About**：填写 Description、Website（可留空）、Topics。
-- **Social preview**：可以上传 `docs/screenshot.png` 或单独做 1280×640 图。
+- **Social preview**：可以上传 `docs/panel-dark.png` 或单独做 1280×640 图。
 
 ## 7. 发布后检查
 
