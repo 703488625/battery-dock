@@ -7,6 +7,38 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.8] - 2026-12-03
+
+### Added
+
+- Realtek FF01 fallback (some MCHOSE models): query `11 01`, reply report
+  `0x13` with the percentage after an `0xE2` marker. No charging flag.
+- HyperX Cloud Flight (`0951:16C4` / `0951:1723`): query `21 FF 05`, voltage
+  at reply bytes 3–4, charging above `0x100B`, percentage from a discharge
+  curve as an estimate.
+- Flydigi controllers (`37D7`): query `00 5A A5 01 02 03`, 0–15 level nibble
+  mapped to a percentage estimate.
+- 2.4G headset dongles on `0xFF90/0x0001` (e.g. MCHOSE V9 Pro): query
+  `55 65 01`, percentage at byte 2. Only sent to headset-named groups.
+- LEOBOG keyboards (`3554:FA09/FA0A`, shared with some AULA models): query
+  `13 CA 01`, percentage at byte 6 and charging at byte 7. When the query
+  does not answer, the normal CompX/ATK probes still run.
+
+### Notes
+
+- These five protocol families are implemented from the preview fork's
+  reverse-engineering notes. No matching hardware was available here, so
+  none of them is hardware-verified yet.
+
+### Fixed
+
+- HID interrupt reads and writes now use native overlapped
+  `ReadFile`/`WriteFile`. On timeout or cancellation the transport calls
+  `CancelIoEx` and then `GetOverlappedResult(wait: true)`, so a timed-out
+  operation can no longer complete after the handle is reused or disposed,
+  fail the next read, or crash the process. `HidD_GetInputReport` support is
+  kept for receivers that answer outside the interrupt pipe.
+
 ## [1.1.7] - 2026-12-03
 
 ### Changed
@@ -243,6 +275,7 @@ First public release.
   implemented with layered translucency, ambient gradients, and highlights.
 - The executable is unsigned, so Windows SmartScreen may warn on first launch.
 
+[1.1.8]: https://github.com/703488625/xingmai/releases/tag/v1.1.8
 [1.1.7]: https://github.com/703488625/xingmai/releases/tag/v1.1.7
 [1.1.6]: https://github.com/703488625/xingmai/releases/tag/v1.1.6
 [1.1.5]: https://github.com/703488625/xingmai/releases/tag/v1.1.5
