@@ -444,6 +444,47 @@ function 0 返回：
 
 ---
 
+## Rapoo VT / MT 2.4G
+
+实现：`WirelessHidBatteryService.TryReadRapoo`。
+
+- 设备：VT 系列 `24AE:1851`，MT760 / MT760L / MT760 Mini `24AE:1870`
+- 命令通道：`0xFF00 / 0x000E`，32 字节中断 IN/OUT；不要使用同厂的 `FF00:0002`（7 字节遥测）或 `FF01:0000`（键盘通道）
+- 查询：`BA A5 AA 00` + 0 填充
+- 回包：`01 <state> <percent>`，`state=0x01` 放电、`0x02` 充电、`0x7F` 充电中电量未知
+- 回包可能通过中断 IN 或 `HidD_GetInputReport` 返回；`02` 表示忙，只轮询不重发命令
+- 来源：FerrisPulse #76 / #75，PyFlat/Device-Battery-Info、Revisory676/rapoo-mt760-linux
+
+## AULA SC580 / EWEADN H2
+
+实现：`WirelessHidBatteryService.TryReadAulaSc580`。
+
+- 设备：`089D:062F`（2.4G 接收器）；有线形态是 `088D:062E`，本实现不覆盖
+- 端点：`0xFF02 / 0x0000`，33 字节 IN/OUT
+- 帧：`[0]=report id(0)`、`[1]=命令`、`[3]=0x01`、`[5..31]=数据`、`[32]=sum(数据区)&0xFF`
+- 电量查询 `0x30`：回包 `[13]` 充电状态（0 电池 / 1 充电 / 2 充满）、`[14]` 百分比、`[15]` 在线标志
+- 来源：FerrisPulse #107，以及 EWEADN H2 的 33 字节 `ms_pix` 家族资料
+
+## LEOBOG GM5 Pro / EWEADN X23 Pro
+
+实现：`WirelessHidBatteryService.TryReadLeobogGm5`。
+
+- 设备：`04F3:026F`（LEOBOG GM5 Pro、前行者 X23 Pro 等共用接收器）
+- 端点：`0x000A / 0x0000`，32 字节输入
+- 鼠标唤醒时约 6–7 Hz 主动上报：`[1]=1` 在线、`[4]=电量`
+- 无可靠充电标志，不声明充电
+- 来源：FerrisPulse #63、Voltide #62 的只读抓包
+
+## 京造 JZ M5
+
+实现：`WirelessHidBatteryService.TryReadJzM5`。
+
+- 设备：`362D:D107`，端点 `0xFFC1 / 0x0001`，64 字节 IN/OUT
+- 只读：写 report `0xB3`、载荷 `[0]=0x06`（必须写满 64 字节），读 `0xB4` / `0xB6`
+- 回包 payload byte 19（缓冲区 `[20]`）：低 7 位电量，bit 7 充电
+- 不发送任何 DPI / 回报率写入命令
+- 来源：FerrisPulse #106、V-Conet/wukong-driver 协议文档
+
 ## YJX-CHIP 2.4G 接收器
 
 实现：`Services/WirelessHidBatteryService.cs` 的 `TryReadYjxMouse`。

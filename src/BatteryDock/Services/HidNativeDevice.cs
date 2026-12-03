@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
 namespace BatteryDock.Services;
@@ -78,6 +78,17 @@ internal sealed class HidNativeDevice : IDisposable
     public bool GetFeature(byte[] buffer)
     {
         return OpenFeature() && HidD_GetFeature(_featureHandle!, buffer, buffer.Length);
+    }
+
+    /// <summary>
+    /// Reads the most recent input report without waiting for new data. Some
+    /// receivers (e.g. Rapoo) answer commands only through this path rather
+    /// than queuing an interrupt report.
+    /// </summary>
+    public bool GetInputReport(byte[] buffer)
+    {
+        return OpenReadStream() &&
+               HidD_GetInputReport(_readStream!.SafeFileHandle, buffer, buffer.Length);
     }
 
     private bool OpenReadStream()
@@ -253,5 +264,10 @@ internal sealed class HidNativeDevice : IDisposable
     [DllImport("hid.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool HidD_GetFeature(
+        SafeFileHandle hidDeviceObject, byte[] reportBuffer, int reportBufferLength);
+
+    [DllImport("hid.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool HidD_GetInputReport(
         SafeFileHandle hidDeviceObject, byte[] reportBuffer, int reportBufferLength);
 }

@@ -19,7 +19,10 @@ internal sealed class WirelessHidBatteryService
             0x1532, 0x373B, 0x3554, 0x320F, 0x0B05, 0x5253, 0x3837, 0x054C, 0x3537, 0x20BC,
             // YJX-CHIP 2.4G receivers (A8A5 original, A8A4 replacement).
             // Shared by AULA SC311, EWEADN G5 and other budget wireless mice.
-            0xA8A5, 0xA8A4
+            0xA8A5, 0xA8A4,
+            // Rapoo VT / MT receivers, AULA SC580 / EWEADN H2, LEOBOG GM5 Pro,
+            // Jingzao JZ M5.
+            0x24AE, 0x089D, 0x04F3, 0x362D
         };
     private static readonly int[] RazerTransactionIds = { 0x1F, 0x9F, 0x3F, 0xFF };
     private static int _atkRequestCode;
@@ -178,6 +181,17 @@ internal sealed class WirelessHidBatteryService
         // replacement dongle / the mouse on its USB cable. The chip is sold to
         // several brands, so the display name stays generic.
         var isYjxReceiver = group.VendorId is 0xA8A5 or 0xA8A4 && group.ProductId == 0x2255;
+        var isRapoo = group.VendorId == 0x24AE &&
+                      group.ProductId is 0x1851 or 0x1870;
+        var isAulaSc580 = group.VendorId == 0x089D && group.ProductId == 0x062F;
+        var isLeobogGm5 = group.VendorId == 0x04F3 && group.ProductId == 0x026F;
+        var isJzM5 = group.VendorId == 0x362D && group.ProductId == 0xD107;
+
+        // 0x04F3 is Elan (internal touchpads share it) and 0x24AE is a whole
+        // Rapoo range; only probe the exact models whose protocol is known.
+        if (group.VendorId == 0x04F3 && !isLeobogGm5) return null;
+        if (group.VendorId == 0x089D && !isAulaSc580) return null;
+        if (group.VendorId == 0x24AE && !isRapoo) return null;
 
         // The G3 family uses a different protocol; do not feed it the L7
         // mouse commands or classify it as a supported mouse.
@@ -245,6 +259,30 @@ internal sealed class WirelessHidBatteryService
             kind = DeviceKind.Mouse;
             battery = TryReadYjxMouse(group, cancellationToken);
             if (battery == null) unavailableReason = "2.4G 接收器暂未响应电量查询，动一下鼠标后重试";
+        }
+        else if (isRapoo)
+        {
+            kind = DeviceKind.Mouse;
+            battery = TryReadRapoo(group, cancellationToken);
+            if (battery == null) unavailableReason = "Rapoo 接收器暂未响应电量查询，动一下鼠标后重试";
+        }
+        else if (isAulaSc580)
+        {
+            kind = DeviceKind.Mouse;
+            battery = TryReadAulaSc580(group, cancellationToken);
+            if (battery == null) unavailableReason = "AULA 接收器暂未响应电量查询，动一下鼠标后重试";
+        }
+        else if (isLeobogGm5)
+        {
+            kind = DeviceKind.Mouse;
+            battery = TryReadLeobogGm5(group, cancellationToken);
+            if (battery == null) unavailableReason = "LEOBOG 接收器暂未上报状态帧，动一下鼠标后重试";
+        }
+        else if (isJzM5)
+        {
+            kind = DeviceKind.Mouse;
+            battery = TryReadJzM5(group, cancellationToken);
+            if (battery == null) unavailableReason = "京造接收器暂未响应电量查询，动一下鼠标后重试";
         }
         else if (isAtkKeyboard)
         {
@@ -344,6 +382,22 @@ internal sealed class WirelessHidBatteryService
                   displayName.Contains("RECEIVER", StringComparison.OrdinalIgnoreCase)))
         {
             displayName = "2.4G 无线鼠标";
+        }
+        else if (isRapoo)
+        {
+            displayName = "Rapoo 无线鼠标";
+        }
+        else if (isAulaSc580)
+        {
+            displayName = "AULA 无线鼠标";
+        }
+        else if (isLeobogGm5)
+        {
+            displayName = "2.4G 无线鼠标";
+        }
+        else if (isJzM5)
+        {
+            displayName = "京造 JZ M5";
         }
 
         var sonyBluetooth = (isDualSense || isDualShock4) &&
@@ -1120,6 +1174,273 @@ internal sealed class WirelessHidBatteryService
     }
 
     /// <summary>
+    /// Rapoo VT / MT receivers expose a 32-byte command channel on
+    /// 0xFF00/0x000E (not the 7-byte telemetry collection or the keyboard
+    /// channel). TX `BA A5 AA 00`, reply `01 <state> <percent>`, where
+    /// state 0x01 is discharging and 0x02 is charging. Responses can arrive
+    /// as an interrupt report or only through HidD_GetInputReport.
+    /// </summary>
+    private static BatteryProbeResult? TryReadRapoo(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) == 0xFF00 &&
+                     GetUsageId(device) == 0x000E &&
+                     SafeReportLength(device, Reports.Input) >= 32 &&
+                     SafeReportLength(device, Reports.Output) >= 32))
+        {
+            using var hid = new HidNativeDevice(device.DevicePath);
+            for (var attempt = 0; attempt < 4; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                DrainInput(hid, 32, cancellationToken);
+
+                var request = new byte[32];
+                request[0] = 0xBA;
+                request[1] = 0xA5;
+                request[2] = 0xAA;
+                request[3] = 0x00;
+                if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+                {
+                    break;
+                }
+
+                for (var readAttempt = 0; readAttempt < 5; readAttempt++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    byte[]? response = hid.ReadAsync(
+                        32, TimeSpan.FromMilliseconds(250), cancellationToken)
+                        .GetAwaiter().GetResult();
+
+                    if (response is not { Length: >= 3 } || response[0] != 0x01)
+                    {
+                        var snapshot = new byte[32];
+                        response = hid.GetInputReport(snapshot) ? snapshot : null;
+                    }
+
+                    if (response is not { Length: >= 3 }) continue;
+
+                    // Busy replies are a bare 0x02: poll again without
+                    // re-sending the command.
+                    if (response[0] == 0x02 ||
+                        (response[0] == 0x00 && response.Length > 1 && response[1] == 0x02))
+                    {
+                        Thread.Sleep(80);
+                        continue;
+                    }
+
+                    // Some receivers include a report id in front of the
+                    // documented 01 <state> <percent> payload.
+                    var offset = response[0] == 0x01
+                        ? 0
+                        : response[0] == 0x00 && response[1] == 0x01 ? 1 : -1;
+                    if (offset < 0 || offset + 2 >= response.Length) continue;
+                    if (response[offset] != 0x01) continue;
+                    var state = response[offset + 1];
+                    var percent = response[offset + 2];
+                    if (state == 0x7F || percent > 100) continue;
+
+                    var charging = state == 0x02;
+                    var full = charging && percent >= 100;
+                    var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                        ? $"rapoo:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                        : $"rapoo:{group.Serial}";
+                    Logger.Info($"2.4G：Rapoo {group.Name} = {percent}%" +
+                                $"{(full ? "（已充满）" : charging ? "（充电中）" : string.Empty)}");
+                    return new BatteryProbeResult(
+                        percent, charging, full, DeviceTransport.Wireless24G, stableId,
+                        "Rapoo 无线鼠标");
+                }
+
+                Thread.Sleep(120);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// AULA SC580 / EWEADN H2 family (089D:062F) uses 33-byte CompX frames:
+    /// [0] report id 0, [1] command, [3] flag 0x01, [32] checksum of bytes
+    /// 5..31. Command 0x30 returns device info: [13] charge state
+    /// (0 battery / 1 charging / 2 full), [14] percent, [15] online flag.
+    /// </summary>
+    private static BatteryProbeResult? TryReadAulaSc580(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) == 0xFF02 &&
+                     GetUsageId(device) == 0x0000 &&
+                     SafeReportLength(device, Reports.Input) >= 33 &&
+                     SafeReportLength(device, Reports.Output) >= 33))
+        {
+            using var hid = new HidNativeDevice(device.DevicePath);
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                DrainInput(hid, 33, cancellationToken);
+
+                var request = new byte[33];
+                request[1] = 0x30; // get device info
+                request[3] = 0x01;
+                request[32] = ChecksumDataRegion(request);
+                if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+                {
+                    break;
+                }
+
+                for (var readAttempt = 0; readAttempt < 4; readAttempt++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var response = hid.ReadAsync(
+                            33,
+                            attempt == 0 ? TimeSpan.FromMilliseconds(450) : TimeSpan.FromMilliseconds(220),
+                            cancellationToken)
+                        .GetAwaiter().GetResult();
+                    if (response is not { Length: >= 16 } ||
+                        response[1] != 0x30 ||
+                        response[15] == 0)
+                    {
+                        continue;
+                    }
+
+                    var state = response[13];
+                    var percent = response[14];
+                    if (state > 2 || percent > 100) continue;
+
+                    var charging = state is 1 or 2;
+                    var full = state == 2;
+                    var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                        ? $"aula:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                        : $"aula:{group.Serial}";
+                    Logger.Info($"2.4G：AULA {group.Name} = {percent}%" +
+                                $"{(full ? "（已充满）" : charging ? "（充电中）" : string.Empty)}");
+                    return new BatteryProbeResult(
+                        percent, charging, full, DeviceTransport.Wireless24G, stableId,
+                        "AULA 无线鼠标");
+                }
+
+                Thread.Sleep(150);
+            }
+        }
+
+        return null;
+    }
+
+    private static byte ChecksumDataRegion(byte[] frame)
+    {
+        var sum = 0;
+        for (var index = 5; index < frame.Length - 1; index++) sum += frame[index];
+        return (byte)(sum & 0xFF);
+    }
+
+    /// <summary>
+    /// LEOBOG GM5 Pro / EWEADN X23 Pro receivers push a 32-byte status frame
+    /// on 0x000A/0x0000 about 6-7 times per second while the mouse is awake:
+    /// [1] online flag, [4] battery percent. There is no trustworthy charging
+    /// bit, so charging is never claimed.
+    /// </summary>
+    private static BatteryProbeResult? TryReadLeobogGm5(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) == 0x000A &&
+                     GetUsageId(device) == 0x0000 &&
+                     SafeReportLength(device, Reports.Input) >= 10))
+        {
+            var inputLength = SafeReportLength(device, Reports.Input);
+            using var hid = new HidNativeDevice(device.DevicePath);
+            DrainInput(hid, inputLength, cancellationToken);
+
+            for (var readAttempt = 0; readAttempt < 3; readAttempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var frame = hid.ReadAsync(
+                        inputLength, TimeSpan.FromMilliseconds(700), cancellationToken)
+                    .GetAwaiter().GetResult();
+                if (frame is not { Length: >= 5 } || frame[0] != 0x04) continue;
+                if (frame[1] != 0x01) continue; // offline / asleep
+
+                var percent = frame[4];
+                if (percent > 100) continue;
+
+                var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                    ? $"leobog:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                    : $"leobog:{group.Serial}";
+                Logger.Info($"2.4G：LEOBOG {group.Name} = {percent}%（被动状态帧）");
+                return new BatteryProbeResult(
+                    percent, false, false, DeviceTransport.Wireless24G, stableId,
+                    "2.4G 无线鼠标");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Jingzao JZ M5 (362D:D107) uses the Keychron/Wukong 8k framing on
+    /// 0xFFC1/0x0001. Write report 0xB3 with payload [0]=0x06, read 0xB4 /
+    /// 0xB6; payload byte 19 (buffer[20]) has the percent in bits 0..6 and
+    /// the charging bit in bit 7. The full 64-byte report must be written.
+    /// </summary>
+    private static BatteryProbeResult? TryReadJzM5(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) == 0xFFC1 &&
+                     GetUsageId(device) == 0x0001 &&
+                     SafeReportLength(device, Reports.Input) >= 64 &&
+                     SafeReportLength(device, Reports.Output) >= 64))
+        {
+            using var hid = new HidNativeDevice(device.DevicePath);
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                DrainInput(hid, 64, cancellationToken);
+
+                var request = new byte[64];
+                request[0] = 0xB3;
+                request[1] = 0x06; // base info
+                if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+                {
+                    break;
+                }
+
+                for (var readAttempt = 0; readAttempt < 4; readAttempt++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var response = hid.ReadAsync(
+                            64,
+                            attempt == 0 ? TimeSpan.FromMilliseconds(600) : TimeSpan.FromMilliseconds(250),
+                            cancellationToken)
+                        .GetAwaiter().GetResult();
+                    if (response is not { Length: >= 21 }) continue;
+                    if (response[0] is not (0xB4 or 0xB6) || response[1] != 0x06) continue;
+
+                    var raw = response[20];
+                    var percent = raw & 0x7F;
+                    if (percent > 100) continue;
+
+                    var charging = (raw & 0x80) != 0;
+                    var full = charging && percent >= 100;
+                    var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                        ? $"jzm5:{NormalizeName(group.Name)}"
+                        : $"jzm5:{group.Serial}";
+                    Logger.Info($"2.4G：京造 {group.Name} = {percent}%" +
+                                $"{(full ? "（已充满）" : charging ? "（充电中）" : string.Empty)}");
+                    return new BatteryProbeResult(
+                        percent, charging, full, DeviceTransport.Wireless24G, stableId,
+                        "京造 JZ M5");
+                }
+
+                Thread.Sleep(150);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// MCHOSE L7-family mice use HID feature report 0x11. The payload is
     /// inverted byte-for-byte (padding included), and 0x11/0x06 returns
     /// identity plus battery at logical byte 9 and charge status at byte 10.
@@ -1579,6 +1900,34 @@ internal sealed class WirelessHidBatteryService
         catch
         {
             // A malformed descriptor must not hide a usable vendor collection.
+        }
+
+        return 0;
+    }
+
+    private static ushort GetUsageId(HidDevice device)
+    {
+        try
+        {
+            foreach (var item in device.GetReportDescriptor().DeviceItems)
+            {
+                foreach (var usage in item.Usages.GetAllValues())
+                {
+                    if ((usage >> 16) != 0) return (ushort)(usage & 0xFFFF);
+                }
+
+                foreach (var child in item.ChildItems)
+                {
+                    foreach (var usage in child.Usages.GetAllValues())
+                    {
+                        if ((usage >> 16) != 0) return (ushort)(usage & 0xFFFF);
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Treat an unreadable descriptor as "unknown usage".
         }
 
         return 0;
