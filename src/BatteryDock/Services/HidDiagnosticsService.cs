@@ -19,7 +19,7 @@ internal static class HidDiagnosticsService
             $"hid-dump-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
 
         var builder = new StringBuilder();
-        builder.AppendLine("BatteryDock HID diagnostic");
+        builder.AppendLine("Xingmai HID diagnostic");
         builder.AppendLine($"Time: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}");
         builder.AppendLine($"OS: {Environment.OSVersion}");
         builder.AppendLine($"App: {GetAppVersion()}");

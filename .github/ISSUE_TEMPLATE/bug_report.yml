@@ -12,9 +12,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: BatteryDock version
-      description: Release tag or the SHA-256 of BatteryDock.exe.
-      placeholder: v1.1.4 / <BatteryDock.exe SHA-256>
+      label: Xingmai version
+      description: Release tag or the SHA-256 of Xingmai.exe.
+      placeholder: v1.1.7 / <Xingmai.exe SHA-256>
     validations:
       required: true
 

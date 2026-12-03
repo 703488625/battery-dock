@@ -97,7 +97,7 @@ internal sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public string HeaderTitle => IsSettingsOpen ? "设置" : "电量坞";
+    public string HeaderTitle => IsSettingsOpen ? "设置" : "星脉";
 
     public string HeaderSubtitle
     {

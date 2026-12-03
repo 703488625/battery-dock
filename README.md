@@ -1,33 +1,33 @@
-# 电量坞（BatteryDock）
+# 星脉（Xingmai）
 
 <p align="center">
-  <img src="src/BatteryDock/Assets/app.png" width="88" alt="BatteryDock icon" />
+  <img src="src/BatteryDock/Assets/app.png" width="88" alt="Xingmai icon" />
 </p>
 
 <p align="center">
-  <strong>一个安静的 Windows 托盘小工具，随时查看蓝牙和 2.4G 外设电量。</strong>
+  <strong>星脉（Xingmai）是一个安静、本地优先的 Windows 托盘电量工具：蓝牙键鼠、2.4G 接收器外设和手柄的电量，点开托盘图标就能看到。</strong>
 </p>
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8-512BD4" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-blue" />
-  <a href="https://github.com/703488625/battery-dock/actions/workflows/ci.yml">
-    <img alt="build" src="https://github.com/703488625/battery-dock/actions/workflows/ci.yml/badge.svg" />
+  <a href="https://github.com/703488625/xingmai/actions/workflows/ci.yml">
+    <img alt="build" src="https://github.com/703488625/xingmai/actions/workflows/ci.yml/badge.svg" />
   </a>
-  <a href="https://github.com/703488625/battery-dock/releases">
-    <img alt="release" src="https://img.shields.io/github/v/release/703488625/battery-dock?include_prereleases&sort=semver" />
+  <a href="https://github.com/703488625/xingmai/releases">
+    <img alt="release" src="https://img.shields.io/github/v/release/703488625/xingmai?include_prereleases&sort=semver" />
   </a>
 </p>
 
-> A local-only Windows tray app for Bluetooth and 2.4 GHz peripheral battery levels. No vendor software, no network, no telemetry.
+> A local-only Windows tray app for Bluetooth and 2.4 GHz peripheral battery levels. Xingmai (星脉) keeps the panel quiet and small; no vendor software, no network, no telemetry.
 
-点开任务栏隐藏图标就能看电量。界面采用液态玻璃风格：半透明玻璃壳、柔和的环境光场、渐变边缘高光和内外阴影。设置 → 外观 → 主题可以切换“跟随系统 / 浅色 / 深色”，玻璃材质会同步适配。
+名字取自“星脉”：像查看信号一样，一眼确认外设还剩多少电。界面采用液态玻璃风格：半透明玻璃壳、柔和的环境光场、渐变边缘高光和内外阴影。设置 → 外观 → 主题可以切换“跟随系统 / 浅色 / 深色”，玻璃材质会同步适配。程序不需要安装，数据只留在本机。
 
-> **下载**：从 [GitHub Releases](https://github.com/703488625/battery-dock/releases/latest) 下载最新的 `BatteryDock-v*-win-x64.zip`，解压后运行 `BatteryDock.exe`。
+> **下载**：从 [GitHub Releases](https://github.com/703488625/xingmai/releases/latest) 下载最新的 `Xingmai-v*-win-x64.zip`，解压后运行 `Xingmai.exe`。
 > 这是自包含单文件程序，不需要安装 .NET；第一次运行可能遇到 SmartScreen，选择“更多信息 → 仍要运行”。
 
-![电量坞界面](docs/screenshot.png)
+![星脉界面](docs/screenshot.png)
 
 ## 目录
 
@@ -139,7 +139,7 @@
 
 ## 使用
 
-1. 双击 `dist\BatteryDock.exe`。
+1. 双击 `dist\Xingmai.exe`。
 2. 首次启动后，在任务栏右下角的 **^ 隐藏图标** 中找到电池图标；建议把它拖到任务栏固定。
 3. **左键**点击图标打开电量面板；**右键**打开托盘菜单。
 4. **按住面板顶部的标题区域可以拖动面板**，方便把它放在顺手的位置。
@@ -157,13 +157,13 @@
 ## 命令行参数
 
 ```text
-BatteryDock.exe              正常启动，留在托盘
-BatteryDock.exe --show       启动后直接打开面板
-BatteryDock.exe --settings   启动后直接打开设置页
-BatteryDock.exe --demo       演示模式（假数据，方便预览界面）
-BatteryDock.exe --verbose    输出详细日志
-BatteryDock.exe --dump-hid   导出 HID 诊断报告（接口、UsagePage、描述符、原始帧）并打开
-BatteryDock.exe --tray       静默启动（开机启动项使用）
+Xingmai.exe              正常启动，留在托盘
+Xingmai.exe --show       启动后直接打开面板
+Xingmai.exe --settings   启动后直接打开设置页
+Xingmai.exe --demo       演示模式（假数据，方便预览界面）
+Xingmai.exe --verbose    输出详细日志
+Xingmai.exe --dump-hid   导出 HID 诊断报告（接口、UsagePage、描述符、原始帧）并打开
+Xingmai.exe --tray       静默启动（开机启动项使用）
 ```
 
 演示模式不会读取或写入真实设备数据。
@@ -173,13 +173,15 @@ BatteryDock.exe --tray       静默启动（开机启动项使用）
 全部在本机：
 
 ```text
-%LOCALAPPDATA%\BatteryDock\settings.json    设置
-%LOCALAPPDATA%\BatteryDock\last-known.json  上次电量
-%LOCALAPPDATA%\BatteryDock\app.log          诊断日志（--verbose 时详细）
-%LOCALAPPDATA%\BatteryDock\hid-dump-*.txt  HID 诊断报告（--dump-hid）
+%LOCALAPPDATA%\Xingmai\settings.json    设置
+%LOCALAPPDATA%\Xingmai\last-known.json  上次电量
+%LOCALAPPDATA%\Xingmai\app.log          诊断日志（--verbose 时详细）
+%LOCALAPPDATA%\Xingmai\hid-dump-*.txt  HID 诊断报告（--dump-hid）
 ```
 
-卸载：退出托盘程序，删除 `BatteryDock.exe`；如果开启过开机启动，先在设置里关闭，再删除 `%LOCALAPPDATA%\BatteryDock`。
+从 1.1.6 或更早版本升级时，首次启动会把旧 `%LOCALAPPDATA%\BatteryDock` 里的 `settings.json` 和 `last-known.json` 复制到新目录，不会覆盖已有设置；旧日志保留在原目录。
+
+卸载：退出托盘程序，删除 `Xingmai.exe`；如果开启过开机启动，先在设置里关闭，再删除 `%LOCALAPPDATA%\Xingmai`。
 
 ### 资源占用
 
@@ -197,7 +199,7 @@ dotnet publish src\BatteryDock\BatteryDock.csproj `
   -o dist
 ```
 
-生成的 `dist\BatteryDock.exe` 不依赖已安装的 .NET 运行时。也可以直接运行 `scripts\build.ps1` 完成同样的发布并生成 SHA-256。
+生成的 `dist\Xingmai.exe` 不依赖已安装的 .NET 运行时。也可以直接运行 `scripts\build.ps1` 完成同样的发布并生成 SHA-256。
 
 ## 排障
 
@@ -227,7 +229,7 @@ dotnet publish src\BatteryDock\BatteryDock.csproj `
 ### 项目结构
 
 ```text
-src/BatteryDock/
+src/BatteryDock/            项目目录与命名空间保留 BatteryDock，程序集为 Xingmai
 ├─ Services/       蓝牙、HID、罗技 HID++、设置、托盘、日志
 ├─ ViewModels/     主面板、设备卡片、设置
 ├─ Themes/         深/浅色玻璃材质与控件样式
@@ -237,7 +239,7 @@ src/BatteryDock/
 └─ MouseSettingsWindow.xaml   DPI / 回报率
 ```
 
-> BatteryDock 与 Logitech、Razer、ASUS、ATK、MCHOSE 等厂商无关联；产品名称仅用于说明兼容性，商标归各自所有者。
+> Xingmai 与 Logitech、Razer、ASUS、ATK、MCHOSE 等厂商无关联；产品名称仅用于说明兼容性，商标归各自所有者。
 
 ## 许可与致谢
 

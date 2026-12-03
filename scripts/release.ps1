@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$Version = "v1.1.6",
+    [string]$Version = "v1.1.7",
     [switch]$SkipBuild
 )
 
@@ -13,7 +13,7 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { throw "构建失败，没有生成发布包。" }
 }
 
-$exe = Join-Path $root "dist\BatteryDock.exe"
+$exe = Join-Path $root "dist\Xingmai.exe"
 if (-not (Test-Path -LiteralPath $exe)) {
     throw "找不到 $exe，请先运行 scripts\build.ps1。"
 }
@@ -22,7 +22,7 @@ if (-not $Version.StartsWith("v")) { $Version = "v$Version" }
 
 $releaseDir = Join-Path $root "release"
 New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
-$zip = Join-Path $releaseDir "BatteryDock-$Version-win-x64.zip"
+$zip = Join-Path $releaseDir "Xingmai-$Version-win-x64.zip"
 
 $files = @(
     $exe,

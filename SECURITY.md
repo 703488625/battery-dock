@@ -1,6 +1,6 @@
 # 安全说明
 
-BatteryDock 是一个本地 Windows 托盘工具，设计目标是**不联网、不上传、不安装驱动、不要求管理员权限**。
+Xingmai 是一个本地 Windows 托盘工具，设计目标是**不联网、不上传、不安装驱动、不要求管理员权限**。
 
 ## 支持版本
 
@@ -37,7 +37,7 @@ BatteryDock 是一个本地 Windows 托盘工具，设计目标是**不联网、
 
 - 厂商固件、接收器固件或驱动本身的漏洞
 - 需要物理接触设备的攻击
-- 用户主动把 `%LOCALAPPDATA%\BatteryDock` 或日志发给第三方
+- 用户主动把 `%LOCALAPPDATA%\Xingmai` 或日志发给第三方
 - Windows SmartScreen 对未签名 exe 的提示（这是预期行为）
 
 ## 设计约束

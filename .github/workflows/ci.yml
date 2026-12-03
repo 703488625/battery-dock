@@ -40,6 +40,6 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: BatteryDock-win-x64
-          path: artifacts/BatteryDock.exe
+          name: Xingmai-win-x64
+          path: artifacts/Xingmai.exe
           if-no-files-found: error

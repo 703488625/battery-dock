@@ -1,11 +1,28 @@
 # Changelog
 
-All notable changes to BatteryDock are documented here.
+All notable changes to Xingmai are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.1.7] - 2026-12-03
+
+### Changed
+
+- Renamed the product to 星脉 (Xingmai). The executable is now
+  `Xingmai.exe` and the assembly name is `Xingmai`; the project directory
+  and all C# namespaces stay `BatteryDock`.
+- Data moves to `%LOCALAPPDATA%\Xingmai`. On first start the old
+  `settings.json` and `last-known.json` are copied once from
+  `%LOCALAPPDATA%\BatteryDock`; existing files in the new folder are never
+  overwritten. Old logs stay in the legacy folder.
+- The HKCU Run entry is migrated from `BatteryDock` to `Xingmai` with the
+  current executable path.
+- The GitHub repository is now `703488625/xingmai`; documentation, badges and
+  release links were updated.
+- Release assets are now `Xingmai-v*-win-x64.zip`.
 
 ## [1.1.6] - 2026-12-03
 
@@ -70,7 +87,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - The settings page version label now reads the assembly informational
-  version instead of the hard-coded “电量坞 1.0”.
+  version instead of the hard-coded “星脉 1.0”.
 
 ## [1.1.3] - 2026-12-01
 
@@ -226,11 +243,12 @@ First public release.
   implemented with layered translucency, ambient gradients, and highlights.
 - The executable is unsigned, so Windows SmartScreen may warn on first launch.
 
-[1.1.6]: https://github.com/703488625/battery-dock/releases/tag/v1.1.6
-[1.1.5]: https://github.com/703488625/battery-dock/releases/tag/v1.1.5
-[1.1.4]: https://github.com/703488625/battery-dock/releases/tag/v1.1.4
-[1.1.3]: https://github.com/703488625/battery-dock/releases/tag/v1.1.3
-[1.1.2]: https://github.com/703488625/battery-dock/releases/tag/v1.1.2
-[1.1.1]: https://github.com/703488625/battery-dock/releases/tag/v1.1.1
-[1.1.0]: https://github.com/703488625/battery-dock/releases/tag/v1.1.0
-[1.0.0]: https://github.com/703488625/battery-dock/releases/tag/v1.0.0
+[1.1.7]: https://github.com/703488625/xingmai/releases/tag/v1.1.7
+[1.1.6]: https://github.com/703488625/xingmai/releases/tag/v1.1.6
+[1.1.5]: https://github.com/703488625/xingmai/releases/tag/v1.1.5
+[1.1.4]: https://github.com/703488625/xingmai/releases/tag/v1.1.4
+[1.1.3]: https://github.com/703488625/xingmai/releases/tag/v1.1.3
+[1.1.2]: https://github.com/703488625/xingmai/releases/tag/v1.1.2
+[1.1.1]: https://github.com/703488625/xingmai/releases/tag/v1.1.1
+[1.1.0]: https://github.com/703488625/xingmai/releases/tag/v1.1.0
+[1.0.0]: https://github.com/703488625/xingmai/releases/tag/v1.0.0

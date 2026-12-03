@@ -17,7 +17,7 @@ internal sealed class TrayIconManager : IDisposable
     private readonly Action _toggleStartup;
 
     private TrayIconState _state = TrayIconState.Empty;
-    private string _tooltip = "电量坞 · 正在读取设备…";
+    private string _tooltip = "星脉 · 正在读取设备…";
 
     public TrayIconManager(
         Action onOpen,
@@ -74,7 +74,7 @@ internal sealed class TrayIconManager : IDisposable
 
     public void Update(string tooltip, TrayIconState state)
     {
-        _tooltip = string.IsNullOrWhiteSpace(tooltip) ? "电量坞" : tooltip;
+        _tooltip = string.IsNullOrWhiteSpace(tooltip) ? "星脉" : tooltip;
         _notifyIcon.Text = TruncateTooltip(_tooltip);
 
         if (_state != state)
