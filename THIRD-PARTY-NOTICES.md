@@ -140,6 +140,12 @@ bundled.
 - **zzxzzk115/mchose-control-linux** (MIT) — independent MCHOSE verification
   (A7 Pro) and desktop/CLI integration ideas.
   <https://github.com/zzxzzk115/mchose-control-linux>
+- **NB-Group/g5moused** (GPL-2.0) — YJX-CHIP `A8A5:2255` receiver vendor
+  command channel (documented on an EWEADN G5; the same chip is used by
+  AULA SC311 and similar mice): 65-byte reports on usage page `0xFF01`,
+  battery query `0x30`, reply layout. Only protocol facts from its
+  `PROTOCOL.md` were used; no source code from this GPL project is included.
+  <https://github.com/NB-Group/g5moused>
 - **Lofree Hyzen web-driver protocol notes** as documented by HaloBattery —
   usage page `0xFF1C` / usage `0x92` keyboard collection background.
 

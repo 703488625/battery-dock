@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using BatteryDock.Models;
 using HidSharp;
@@ -14,7 +14,13 @@ namespace BatteryDock.Services;
 internal sealed class WirelessHidBatteryService
 {
     private static readonly HashSet<int> SupportedVendors =
-        new() { 0x1532, 0x373B, 0x3554, 0x320F, 0x0B05, 0x5253, 0x3837, 0x054C, 0x3537, 0x20BC };
+        new()
+        {
+            0x1532, 0x373B, 0x3554, 0x320F, 0x0B05, 0x5253, 0x3837, 0x054C, 0x3537, 0x20BC,
+            // YJX-CHIP 2.4G receivers (A8A5 original, A8A4 replacement).
+            // Shared by AULA SC311, EWEADN G5 and other budget wireless mice.
+            0xA8A5, 0xA8A4
+        };
     private static readonly int[] RazerTransactionIds = { 0x1F, 0x9F, 0x3F, 0xFF };
     private static int _atkRequestCode;
 
@@ -168,6 +174,10 @@ internal sealed class WirelessHidBatteryService
         var isBetop = group.VendorId == 0x20BC &&
                       kind is not (DeviceKind.Keyboard or DeviceKind.Mouse) &&
                       BetopNameRegex.IsMatch(group.Name);
+        // YJX-CHIP 2.4G receivers: A8A5 is the original dongle, A8A4 is the
+        // replacement dongle / the mouse on its USB cable. The chip is sold to
+        // several brands, so the display name stays generic.
+        var isYjxReceiver = group.VendorId is 0xA8A5 or 0xA8A4 && group.ProductId == 0x2255;
 
         // The G3 family uses a different protocol; do not feed it the L7
         // mouse commands or classify it as a supported mouse.
@@ -229,6 +239,12 @@ internal sealed class WirelessHidBatteryService
             kind = DeviceKind.Gamepad;
             battery = TryReadBetop(group, cancellationToken);
             if (battery == null) unavailableReason = "北通接收器暂未响应电量查询，按一下手柄后重试";
+        }
+        else if (isYjxReceiver)
+        {
+            kind = DeviceKind.Mouse;
+            battery = TryReadYjxMouse(group, cancellationToken);
+            if (battery == null) unavailableReason = "2.4G 接收器暂未响应电量查询，动一下鼠标后重试";
         }
         else if (isAtkKeyboard)
         {
@@ -323,6 +339,12 @@ internal sealed class WirelessHidBatteryService
         {
             displayName = "BETOP 手柄";
         }
+        else if (isYjxReceiver &&
+                 (string.IsNullOrWhiteSpace(displayName) ||
+                  displayName.Contains("RECEIVER", StringComparison.OrdinalIgnoreCase)))
+        {
+            displayName = "2.4G 无线鼠标";
+        }
 
         var sonyBluetooth = (isDualSense || isDualShock4) &&
                             group.Devices.Any(device =>
@@ -331,6 +353,7 @@ internal sealed class WirelessHidBatteryService
                         ?? (isDualSense || isDualShock4
                             ? sonyBluetooth ? DeviceTransport.Bluetooth : DeviceTransport.Usb
                             : isGameSirBluetooth ? DeviceTransport.Bluetooth
+                            : isYjxReceiver && group.VendorId == 0xA8A4 ? DeviceTransport.Usb
                             : DeviceTransport.Wireless24G);
 
         return new DeviceReading
@@ -1000,6 +1023,99 @@ internal sealed class WirelessHidBatteryService
         percent = raw;
         charging = (response[4] & 0x0F) != 0;
         full = charging && percent >= 100;
+        return true;
+    }
+
+    /// <summary>
+    /// YJX-CHIP 2.4G receivers (A8A5 / A8A4) expose a 65-byte vendor command
+    /// channel on usage page 0xFF01 (usage 0x0010). The read frame is
+    /// 00 55 30 A5 0B 00 01 01 01, and command 0x30 returns battery state:
+    /// reply AA 30 A5 ... with the level at index 9 and a non-zero USB-power
+    /// flag at index 10. The layout is documented publicly by the
+    /// g5moused project for the EWEADN G5 that uses the same chip; only the
+    /// protocol facts are used here. AULA SC311 uses the same receiver.
+    /// </summary>
+    private static BatteryProbeResult? TryReadYjxMouse(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) == 0xFF01 &&
+                     SafeReportLength(device, Reports.Input) >= 65 &&
+                     SafeReportLength(device, Reports.Output) >= 65))
+        {
+            var inputLength = SafeReportLength(device, Reports.Input);
+            using var hid = new HidNativeDevice(device.DevicePath);
+
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                DrainInput(hid, inputLength, cancellationToken);
+
+                var request = new byte[65];
+                request[0] = 0x00; // report id
+                request[1] = 0x55;
+                request[2] = 0x30; // battery query
+                request[3] = 0xA5;
+                request[4] = 0x0B;
+                request[6] = 0x01;
+                request[7] = 0x01;
+                request[8] = 0x01;
+                if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+                {
+                    break;
+                }
+
+                for (var readAttempt = 0; readAttempt < 4; readAttempt++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var response = hid.ReadAsync(
+                            inputLength,
+                            attempt == 0 ? TimeSpan.FromMilliseconds(500) : TimeSpan.FromMilliseconds(250),
+                            cancellationToken)
+                        .GetAwaiter().GetResult();
+                    if (!TryParseYjxBattery(response, out var percent, out var charging))
+                    {
+                        continue;
+                    }
+
+                    var full = charging && percent >= 100;
+                    var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                        ? $"yjx:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                        : $"yjx:{group.Serial}";
+                    Logger.Info($"2.4G：YJX {group.Name} = {percent}%" +
+                                $"{(full ? "（已充满）" : charging ? "（充电中）" : string.Empty)}");
+                    return new BatteryProbeResult(
+                        percent,
+                        charging,
+                        full,
+                        group.VendorId == 0xA8A4 ? DeviceTransport.Usb : DeviceTransport.Wireless24G,
+                        stableId,
+                        "2.4G 无线鼠标");
+                }
+
+                Thread.Sleep(150);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool TryParseYjxBattery(
+        byte[]? response, out int percent, out bool charging)
+    {
+        percent = 0;
+        charging = false;
+        if (response == null || response.Length < 11) return false;
+        if (response[1] != 0xAA || response[2] != 0x30 || response[3] != 0xA5) return false;
+
+        // Byte 9 (after the report id) is the level; byte 10 is non-zero
+        // while the mouse is running on USB power. Do not treat bit 7 of the
+        // level as a charge flag: at 100% that is the same bit.
+        var level = response[9];
+        if (level > 100) return false;
+
+        percent = level;
+        charging = response[10] != 0;
         return true;
     }
 

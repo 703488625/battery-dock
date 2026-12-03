@@ -322,7 +322,8 @@ function 2：读取序列号（最多 12 个 UTF-8 字节）。
 
 ### 类型：`0x0005 deviceTypeAndName`
 
-- function 1：设备名（长报文）。
+- function 0：设备名总长度（字节数）。
+- function 1：按 offset 分段读取设备名，每段最多 16 字节；长名称（如 27 字节的 “G Pro Wireless Gaming Mouse”）必须循环读取，否则只会得到前 16 字节。
 - function 2：设备类型。
 
 | 值 | 类型 |
@@ -442,6 +443,22 @@ function 0 返回：
 启用通知时会先读 register `0x00`，只置 `WIRELESS` 位再写回，保留其他位。
 
 ---
+
+## YJX-CHIP 2.4G 接收器
+
+实现：`Services/WirelessHidBatteryService.cs` 的 `TryReadYjxMouse`。
+
+- 设备：`A8A5:2255`（原装 2.4G 接收器）、`A8A4:2255`（替换接收器 / 鼠标插线）
+- 芯片：YJX-CHIP，接收器名称通常只显示 “USB Receiver”；同一 ID 被多个品牌使用
+  - 本机实测：狼蛛 AULA SC311
+  - 同芯片的其他已知型号：EWEADN G5 / H2 等
+- 厂商命令通道：interface 2，usage page `0xFF01`、usage `0x0010`，65 字节中断 IN/OUT，report id `0x00`
+- 查询帧：`00 55 30 A5 0B 00 01 01 01` + 0 填充到 65 字节
+- 回包：`00 AA 30 A5 0B ...`，byte 9 低 7 位为电量，bit 7 为充电标志
+- 界面显示统一的“2.4G 无线鼠标”，不根据 VID/PID 猜品牌
+- 协议事实来自公开的 g5moused `PROTOCOL.md`（GPL-2.0），未复制其代码
+- 回包 byte 10 非零表示正在 USB 供电 / 充电；不要把电量字节的 bit 7 当充电标志（100% 时 bit 7 同样为 1）
+- 蓝牙模式：SC311 的 GATT 只有 `0x1812` HID 和 Freqchip OTA 服务 `02F00000-...-FE00`，没有 `0x180F` Battery Service，因此无法读取电量；这与 AJAZZ AJ139 等使用同芯片的型号一致
 
 ## ASUS ROG Omni
 
