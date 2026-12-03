@@ -146,6 +146,14 @@ bundled.
   battery query `0x30`, reply layout. Only protocol facts from its
   `PROTOCOL.md` were used; no source code from this GPL project is included.
   <https://github.com/NB-Group/g5moused>
+- **FerrisPulse issues #76 / #75 / #107 / #63 / #106** (GPL-3.0) — Rapoo
+  VT/MT, AULA SC580 / EWEADN H2, LEOBOG GM5 Pro / EWEADN X23 Pro and
+  Jingzao JZ M5 battery framing. Only protocol facts were used; no source
+  code from this GPL project is included.
+  <https://github.com/Ferris-echo/FerrisPulse>
+- **V-Conet/wukong-driver** (MIT) — Keychron/Wukong 8k `B3`/`B4` framing for
+  the JZ M5. Only protocol facts were used.
+  <https://github.com/V-Conet/wukong-driver>
 - **Lofree Hyzen web-driver protocol notes** as documented by HaloBattery —
   usage page `0xFF1C` / usage `0x92` keyboard collection background.
 

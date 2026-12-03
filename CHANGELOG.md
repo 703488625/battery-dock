@@ -7,6 +7,30 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.6] - 2026-12-03
+
+### Added
+
+- Rapoo VT series (`24AE:1851`) and MT760 (`24AE:1870`): 32-byte
+  `0xFF00/0x000E` channel, `BA A5 AA 00` query, reply `01 <state> <percent>`
+  (state 0x01 discharging, 0x02 charging). Reads via interrupt report or
+  `HidD_GetInputReport`.
+- AULA SC580 / EWEADN H2 family (`089D:062F`): 33-byte CompX frame,
+  command `0x30`, charge state at byte 13, percent at byte 14, online flag at
+  byte 15.
+- LEOBOG GM5 Pro / EWEADN X23 Pro (`04F3:026F`): passive 32-byte status
+  frames on `0x000A/0x0000`, online flag at byte 1, percent at byte 4.
+- Jingzao JZ M5 (`362D:D107`): read-only Keychron/Wukong 8k framing on
+  `0xFFC1/0x0001`, report `0xB3`/`0xB4`, percent at buffer byte 20 with the
+  charging bit in bit 7.
+
+### Notes
+
+- These four protocol families were implemented from published reverse
+  engineering (FerrisPulse #76/#75/#107/#63/#106, Wukong protocol notes).
+  No matching hardware was available here, so none of them is
+  hardware-verified yet.
+
 ## [1.1.5] - 2026-12-03
 
 ### Added
@@ -202,6 +226,7 @@ First public release.
   implemented with layered translucency, ambient gradients, and highlights.
 - The executable is unsigned, so Windows SmartScreen may warn on first launch.
 
+[1.1.6]: https://github.com/703488625/battery-dock/releases/tag/v1.1.6
 [1.1.5]: https://github.com/703488625/battery-dock/releases/tag/v1.1.5
 [1.1.4]: https://github.com/703488625/battery-dock/releases/tag/v1.1.4
 [1.1.3]: https://github.com/703488625/battery-dock/releases/tag/v1.1.3

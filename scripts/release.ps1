@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$Version = "v1.1.5",
+    [string]$Version = "v1.1.6",
     [switch]$SkipBuild
 )
 

@@ -104,6 +104,10 @@
 | 华硕 ROG Omni 接收器（`0B05:1ACE`，Report 0x03，命令 `12 07`） | 按 BatteryViewer / FerrisPulse 的协议实现；本机无 ROG 设备，未实机验证 |
 | MCHOSE L7 / M7 / A7 / K7 / A5 / AX5 等 2.4G 鼠标（`0x5253` / `0x3837`，Report `0x11` / 命令 `0x06`） | 按 mchose-linux 协议实现；本机无 MCHOSE 鼠标，未实机验证；G3 系列不支持 |
 | ATK / VXE / VGN 无线鼠标（COMPX / HECHI / Nordic 52 / 54） | COMPX 与 Nordic 已实现；HECHI 按 atktool 实现，未逐一实机验证 |
+| Rapoo VT 系列（`24AE:1851`）/ MT760（`24AE:1870`），`0xFF00/0x000E` 32 字节，`BA A5 AA 00` 查询 | 按 FerrisPulse #76 / #75 的协议实现；本机无设备，未实机验证 |
+| 狼蛛 AULA SC580 / 前行者 H2（`089D:062F`，`0xFF02`，命令 `0x30`，33 字节） | 按 FerrisPulse #107 / H2 逆向资料实现；本机无设备，未实机验证 |
+| LEOBOG GM5 Pro / 前行者 X23 Pro（`04F3:026F`，`0x000A` 被动状态帧） | 按 FerrisPulse #63 / Voltide #62 的抓包实现；本机无设备，未实机验证 |
+| 京东京造 JZ M5（`362D:D107`，`0xFFC1`，B3/B4 帧，只读） | 按 FerrisPulse #106 与 Wukong 协议文档实现；本机无设备，未实机验证 |
 | 狼蛛 AULA SC311 / YJX-CHIP 接收器（`A8A5:2255` / `A8A4:2255`，`0xFF01`，命令 `0x30`） | 已实测 SC311 接收器读到 90%；同芯片的 EWEADN G5 等型号可能通用；充电标志与插线模式未实测 |
 | 其他厂商私有 2.4G 协议 | 暂不支持，界面会显示“暂未提供电量”或不显示 |
 
