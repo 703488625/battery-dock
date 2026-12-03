@@ -27,7 +27,14 @@
 > **下载**：从 [GitHub Releases](https://github.com/703488625/xingmai/releases/latest) 下载最新的 `Xingmai-v*-win-x64.zip`，解压后运行 `Xingmai.exe`。
 > 这是自包含单文件程序，不需要安装 .NET；第一次运行可能遇到 SmartScreen，选择“更多信息 → 仍要运行”。
 
-![星脉界面](docs/screenshot.png)
+<p align="center">
+  <img src="docs/panel-dark.png" width="49%" alt="星脉主面板（深色）" />
+  <img src="docs/panel-light.png" width="49%" alt="星脉主面板（浅色）" />
+</p>
+<p align="center">
+  <img src="docs/settings-light.png" width="49%" alt="星脉设置（浅色）" />
+  <img src="docs/settings-dark.png" width="49%" alt="星脉设置（深色）" />
+</p>
 
 ## 目录
 
