@@ -5,7 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>星脉（Xingmai）是一个安静、本地优先的 Windows 托盘电量工具：蓝牙键鼠、2.4G 接收器外设和手柄的电量，点开托盘图标就能看到。</strong>
+    <strong>把散落的电量信号，汇成一条星脉。</strong><br />
+  一个安静的 Windows 托盘工具，随时查看蓝牙与 2.4G 外设电量。
 </p>
 
 <p align="center">
@@ -22,7 +23,9 @@
 
 > A local-only Windows tray app for Bluetooth and 2.4 GHz peripheral battery levels. Xingmai (星脉) keeps the panel quiet and small; no vendor software, no network, no telemetry.
 
-名字取自“星脉”：像查看信号一样，一眼确认外设还剩多少电。界面采用液态玻璃风格：半透明玻璃壳、柔和的环境光场、渐变边缘高光和内外阴影。设置 → 外观 → 主题可以切换“跟随系统 / 浅色 / 深色”，玻璃材质会同步适配。程序不需要安装，数据只留在本机。
+星脉（Xingmai）把蓝牙、Windows 电量属性和多种 2.4 GHz HID 私有协议汇总到同一个液态玻璃面板。它不安装驱动、不联网、不常驻后台服务，只在你需要时安静地报告每一台设备的电量。
+
+点开任务栏隐藏图标就能看电量。界面采用液态玻璃风格：半透明玻璃壳、柔和的环境光场、渐变边缘高光和内外阴影。设置 → 外观 → 主题可以切换“跟随系统 / 浅色 / 深色”，玻璃材质会同步适配。
 
 > **下载**：从 [GitHub Releases](https://github.com/703488625/xingmai/releases/latest) 下载最新的 `Xingmai-v*-win-x64.zip`，解压后运行 `Xingmai.exe`。
 > 这是自包含单文件程序，不需要安装 .NET；第一次运行可能遇到 SmartScreen，选择“更多信息 → 仍要运行”。
