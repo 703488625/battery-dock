@@ -154,6 +154,12 @@ bundled.
 - **V-Conet/wukong-driver** (MIT) — Keychron/Wukong 8k `B3`/`B4` framing for
   the JZ M5. Only protocol facts were used.
   <https://github.com/V-Conet/wukong-driver>
+- **Xingmai preview fork (AtomGit 2401_87676884/xingmai)** — Realtek FF01,
+  HyperX Cloud Flight, Flydigi, 0xFF90 headset and LEOBOG `FA09/FA0A`
+  protocol facts, plus the native overlapped HID transport. The preview is a
+  fork of this MIT project; only protocol facts and implementation notes were
+  used.
+  <https://atomgit.com/2401_87676884/xingmai>
 - **Lofree Hyzen web-driver protocol notes** as documented by HaloBattery —
   usage page `0xFF1C` / usage `0x92` keyboard collection background.
 

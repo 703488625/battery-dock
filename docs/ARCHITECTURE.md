@@ -1,6 +1,6 @@
 # 架构说明
 
-Xingmai（星脉）是一个 Windows 托盘应用，负责把蓝牙、Windows 电量属性和多种 2.4 GHz HID 私有协议汇总成一份设备电量列表。项目刻意保持小而直接：没有后台服务、没有网络、没有厂商 SDK。
+Xingmai（星脉）是一个 Windows 托盘应用，负责把蓝牙、Windows 电量属性和多种 2.4 GHz HID 私有协议（Razer、ATK/CompX、Logitech、ROG、MCHOSE、YJX、Rapoo、Realtek、HyperX、Flydigi、LEOBOG 等）汇总成一份设备电量列表。项目刻意保持小而直接：没有后台服务、没有网络、没有厂商 SDK。
 
 ## 总览
 
@@ -94,6 +94,7 @@ sequenceDiagram
 - 扫描的 preview 回调可能来自工作线程；`MainViewModel` 捕获 `SynchronizationContext` 后 Post 回 UI 线程，避免跨线程修改 `ObservableCollection`。
 - 罗技接收器监听器是独立后台任务，收到 `0x41` 通知后触发 debounce 刷新，再回到 UI 线程更新。
 - 所有对 HID 的同步/异步读写都有超时；`HidNativeDevice` 的写入超时为 1 秒。
+- HID 中断读写走原生 overlapped `ReadFile` / `WriteFile`。超时或取消时先 `CancelIoEx`，再用 `GetOverlappedResult(wait: true)` 等待取消完成，避免把未完成的 overlapped 操作留在句柄上；`HidD_GetInputReport` 仍用于只在快照里回包的接收器。
 - 面板隐藏或后台刷新结束后，`MemoryTrimmer` 等待 2.5 秒，确认面板仍未打开后执行最多三轮 GC/终结器清扫（间隔 1.5 秒，首轮设置 `LargeObjectHeapCompactionMode.CompactOnce`），最后调用 `EmptyWorkingSet`；面板重新打开或工具窗口仍开着时通过 generation 计数和谓词取消后续清扫。
 
 ## 设备身份与合并

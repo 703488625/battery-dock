@@ -22,7 +22,9 @@ internal sealed class WirelessHidBatteryService
             0xA8A5, 0xA8A4,
             // Rapoo VT / MT receivers, AULA SC580 / EWEADN H2, LEOBOG GM5 Pro,
             // Jingzao JZ M5.
-            0x24AE, 0x089D, 0x04F3, 0x362D
+            0x24AE, 0x089D, 0x04F3, 0x362D,
+            // Flydigi controllers and HyperX Cloud Flight headsets.
+            0x37D7, 0x0951
         };
     private static readonly int[] RazerTransactionIds = { 0x1F, 0x9F, 0x3F, 0xFF };
     private static int _atkRequestCode;
@@ -186,6 +188,15 @@ internal sealed class WirelessHidBatteryService
         var isAulaSc580 = group.VendorId == 0x089D && group.ProductId == 0x062F;
         var isLeobogGm5 = group.VendorId == 0x04F3 && group.ProductId == 0x026F;
         var isJzM5 = group.VendorId == 0x362D && group.ProductId == 0xD107;
+        var isLeobogKeyboard = group.VendorId == 0x3554 &&
+                               group.ProductId is 0xFA09 or 0xFA0A;
+        var isFlydigi = group.VendorId == 0x37D7;
+        var isVend90Headset = HeadsetRegex.IsMatch(group.Name) &&
+                              group.Devices.Any(device =>
+                                  GetUsagePage(device) == 0xFF90 &&
+                                  GetUsageId(device) == 0x0001);
+        var isHyperX = group.VendorId == 0x0951 &&
+                       group.ProductId is 0x16C4 or 0x1723;
 
         // 0x04F3 is Elan (internal touchpads share it) and 0x24AE is a whole
         // Rapoo range; only probe the exact models whose protocol is known.
@@ -215,7 +226,10 @@ internal sealed class WirelessHidBatteryService
         }
         else if (isMchose)
         {
-            battery = TryReadMchose(group, cancellationToken);
+            battery = TryReadMchose(group, cancellationToken)
+                      ?? (HasRealtekInterface(group)
+                          ? TryReadRealtek(group, cancellationToken)
+                          : null);
             if (battery != null) kind = DeviceKind.Mouse;
         }
         else if (isDualSense)
@@ -284,13 +298,53 @@ internal sealed class WirelessHidBatteryService
             battery = TryReadJzM5(group, cancellationToken);
             if (battery == null) unavailableReason = "京造接收器暂未响应电量查询，动一下鼠标后重试";
         }
+        else if (isLeobogKeyboard)
+        {
+            // 0x3554:FA09/FA0A is shared by LEOBOG and some AULA keyboards.
+            // Only claim it as LEOBOG when the 13 CA 01 query answers; otherwise
+            // fall through to the normal CompX/ATK probes.
+            battery = TryReadLeobogKeyboard(group, cancellationToken);
+            if (battery != null)
+            {
+                kind = DeviceKind.Keyboard;
+            }
+            else
+            {
+                battery = isAtkKeyboard
+                    ? TryReadAtkKeyboard(group, cancellationToken)
+                    : TryReadCompxMouse(group, cancellationToken)
+                      ?? TryReadHechiMouse(group, cancellationToken);
+                if (battery == null) unavailableReason = "LEOBOG 键盘暂未响应电量查询";
+            }
+        }
+        else if (isFlydigi)
+        {
+            kind = DeviceKind.Gamepad;
+            battery = TryReadFlydigi(group, cancellationToken);
+            if (battery == null) unavailableReason = "飞智接收器暂未响应电量查询";
+        }
+        else if (isVend90Headset)
+        {
+            kind = DeviceKind.Headset;
+            battery = TryReadVend90(group, cancellationToken);
+            if (battery == null) unavailableReason = "耳机接收器暂未上报电量";
+        }
+        else if (isHyperX)
+        {
+            kind = DeviceKind.Headset;
+            battery = TryReadHyperX(group, cancellationToken);
+            if (battery == null) unavailableReason = "HyperX 耳机暂未上报电量";
+        }
         else if (isAtkKeyboard)
         {
             battery = TryReadAtkKeyboard(group, cancellationToken);
         }
         else
         {
-            battery = TryReadCompxMouse(group, cancellationToken)
+            battery = (HasRealtekInterface(group)
+                          ? TryReadRealtek(group, cancellationToken)
+                          : null)
+                      ?? TryReadCompxMouse(group, cancellationToken)
                       ?? TryReadHechiMouse(group, cancellationToken);
         }
 
@@ -398,6 +452,18 @@ internal sealed class WirelessHidBatteryService
         else if (isJzM5)
         {
             displayName = "京造 JZ M5";
+        }
+        else if (isFlydigi)
+        {
+            displayName = "Flydigi 手柄";
+        }
+        else if (isVend90Headset)
+        {
+            displayName = "2.4G 耳机";
+        }
+        else if (isHyperX)
+        {
+            displayName = "HyperX Cloud Flight";
         }
 
         var sonyBluetooth = (isDualSense || isDualShock4) &&
@@ -1077,6 +1143,371 @@ internal sealed class WirelessHidBatteryService
         percent = raw;
         charging = (response[4] & 0x0F) != 0;
         full = charging && percent >= 100;
+        return true;
+    }
+
+    private static bool HasRealtekInterface(HidGroup group) =>
+        group.Devices.Any(device => GetUsagePage(device) == 0xFF01);
+
+    /// <summary>
+    /// Realtek-based receivers (some MCHOSE models) answer report 0x11 /
+    /// sub-command 0x01 on usage page 0xFF01. The reply arrives as report
+    /// 0x13 and the battery percentage follows an 0xE2 marker. No charging
+    /// flag. Read-only fallback; low risk to try.
+    /// </summary>
+    private static BatteryProbeResult? TryReadRealtek(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) == 0xFF01))
+        {
+            var outLen = SafeReportLength(device, Reports.Output);
+            var inLen = SafeReportLength(device, Reports.Input);
+            if (outLen < 8 || inLen < 8) continue;
+            var txLen = outLen <= 64 ? outLen : 8;
+            var rxLen = inLen <= 64 ? inLen : 8;
+
+            using var hid = new HidNativeDevice(device.DevicePath);
+            DrainInput(hid, rxLen, cancellationToken);
+
+            var request = new byte[txLen];
+            request[0] = 0x11;
+            request[1] = 0x01;
+            if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+            {
+                continue;
+            }
+
+            for (var attempt = 0; attempt < 6; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var response = hid.ReadAsync(
+                        rxLen, TimeSpan.FromMilliseconds(300), cancellationToken)
+                    .GetAwaiter().GetResult();
+                if (!TryParseRealtek(response, out var percent)) continue;
+
+                var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                    ? $"realtek:{group.VendorId:X4}:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                    : $"realtek:{group.Serial}";
+                Logger.Info($"2.4G：Realtek/迈从 {group.Name} = {percent}%（FF01）");
+                return new BatteryProbeResult(
+                    percent, false, false, DeviceTransport.Wireless24G, stableId,
+                    "MCHOSE 无线鼠标");
+            }
+        }
+
+        return null;
+    }
+
+    private static bool TryParseRealtek(byte[]? response, out int percent)
+    {
+        percent = 0;
+        if (response == null || response.Length < 4 || response[0] != 0x13) return false;
+
+        for (var index = 1; index + 1 < response.Length; index++)
+        {
+            if (response[index] != 0xE2) continue;
+            var level = response[index + 1];
+            if (level > 100) return false;
+            percent = level;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// HyperX Cloud Flight (0951:16C4 old / 0x1723 new): request 21 FF 05,
+    /// big-endian millivolts at reply bytes 3-4. Above 0x100B the headset is
+    /// charging; the percentage is estimated from a discharge curve.
+    /// </summary>
+    private static BatteryProbeResult? TryReadHyperX(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     SafeReportLength(device, Reports.Input) >= 15 &&
+                     SafeReportLength(device, Reports.Output) >= 20))
+        {
+            var inLen = SafeReportLength(device, Reports.Input);
+            using var hid = new HidNativeDevice(device.DevicePath);
+            DrainInput(hid, inLen, cancellationToken);
+
+            var request = new byte[20];
+            request[0] = 0x21;
+            request[1] = 0xFF;
+            request[2] = 0x05;
+            if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+            {
+                continue;
+            }
+
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var response = hid.ReadAsync(
+                        inLen, TimeSpan.FromMilliseconds(500), cancellationToken)
+                    .GetAwaiter().GetResult();
+                if (!TryParseHyperXVoltage(response, out var millivolts)) continue;
+
+                var charging = millivolts > 0x100B;
+                var percent = EstimateHyperXPercent(millivolts);
+                var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                    ? $"hyperx:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                    : $"hyperx:{group.Serial}";
+                Logger.Info($"2.4G：HyperX {group.Name} = {percent}%（{millivolts}mV" +
+                            $"{(charging ? "，充电中" : string.Empty)}）");
+                return new BatteryProbeResult(
+                    percent, charging, charging && percent >= 100,
+                    DeviceTransport.Wireless24G, stableId,
+                    "HyperX Cloud Flight", Estimated: true);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool TryParseHyperXVoltage(byte[]? response, out int millivolts)
+    {
+        millivolts = 0;
+        if (response == null || (response.Length != 15 && response.Length != 20))
+        {
+            return false;
+        }
+
+        millivolts = (response[3] << 8) | response[4];
+        return millivolts > 0;
+    }
+
+    private static int EstimateHyperXPercent(int millivolts)
+    {
+        double result;
+        if (millivolts <= 3648)
+        {
+            result = 0.00125 * millivolts;
+        }
+        else if (millivolts > 3975)
+        {
+            result = 100.0;
+        }
+        else
+        {
+            double v = millivolts;
+            result = 0.00000002547505 * Math.Pow(v, 4)
+                     - 0.0003900299 * Math.Pow(v, 3)
+                     + 2.238321 * v * v
+                     - 5706.256 * v
+                     + 5452299.0;
+        }
+
+        return (int)Math.Clamp(Math.Round(result), 0, 100);
+    }
+
+    /// <summary>
+    /// LEOBOG keyboards (3554:FA09/FA0A, shared with AULA): query 13 CA 01,
+    /// reply 13 CA with percent at byte 6 and charging at byte 7.
+    /// </summary>
+    private static BatteryProbeResult? TryReadLeobogKeyboard(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) >= 0xFF00))
+        {
+            var outLen = SafeReportLength(device, Reports.Output);
+            var inLen = SafeReportLength(device, Reports.Input);
+            var txLen = outLen is >= 20 and <= 32 ? outLen : 20;
+            var rxLen = inLen is >= 20 and <= 32 ? inLen : 20;
+            if (rxLen < 8) continue;
+
+            using var hid = new HidNativeDevice(device.DevicePath);
+            DrainInput(hid, rxLen, cancellationToken);
+
+            var request = new byte[txLen];
+            request[0] = 0x13;
+            request[1] = 0xCA;
+            request[2] = 0x01;
+            if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+            {
+                continue;
+            }
+
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var response = hid.ReadAsync(
+                        rxLen, TimeSpan.FromMilliseconds(350), cancellationToken)
+                    .GetAwaiter().GetResult();
+                if (!TryParseLeobogKeyboard(response, out var percent, out var charging))
+                {
+                    continue;
+                }
+
+                var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                    ? $"leobog-kb:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                    : $"leobog-kb:{group.Serial}";
+                Logger.Info($"2.4G：LEOBOG {group.Name} = {percent}%" +
+                            $"{(charging ? "（充电中）" : string.Empty)}");
+                return new BatteryProbeResult(
+                    percent, charging, charging && percent >= 100,
+                    DeviceTransport.Wireless24G, stableId);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool TryParseLeobogKeyboard(
+        byte[]? response, out int percent, out bool charging)
+    {
+        percent = 0;
+        charging = false;
+        if (response == null || response.Length < 8) return false;
+        if (response[0] != 0x13 || response[1] != 0xCA) return false;
+
+        var level = response[6];
+        if (level > 100) return false;
+        if (response[7] > 1) return false;
+
+        percent = level;
+        charging = response[7] == 1;
+        return true;
+    }
+
+    /// <summary>
+    /// Flydigi controllers (VID 0x37D7) answer 00 5A A5 01 02 03; the reply
+    /// echoes 5A A5, then the 01 02 03 sequence and a 0-15 level nibble.
+    /// </summary>
+    private static BatteryProbeResult? TryReadFlydigi(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) >= 0xFF00))
+        {
+            var outLen = SafeReportLength(device, Reports.Output);
+            var inLen = SafeReportLength(device, Reports.Input);
+            if (outLen < 33 || inLen < 33) continue;
+            var txLen = outLen <= 48 ? outLen : 33;
+            var rxLen = inLen <= 48 ? inLen : 33;
+
+            using var hid = new HidNativeDevice(device.DevicePath);
+            DrainInput(hid, rxLen, cancellationToken);
+
+            var request = new byte[txLen];
+            request[1] = 0x5A;
+            request[2] = 0xA5;
+            request[3] = 0x01;
+            request[4] = 0x02;
+            request[5] = 0x03;
+            if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+            {
+                continue;
+            }
+
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var response = hid.ReadAsync(
+                        rxLen, TimeSpan.FromMilliseconds(350), cancellationToken)
+                    .GetAwaiter().GetResult();
+                if (!TryParseFlydigi(response, out var percent)) continue;
+
+                var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                    ? $"flydigi:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                    : $"flydigi:{group.Serial}";
+                Logger.Info($"2.4G：Flydigi {group.Name} = {percent}%（档位估算）");
+                return new BatteryProbeResult(
+                    percent, false, percent >= 100, DeviceTransport.Wireless24G,
+                    stableId, "Flydigi 手柄", Estimated: true);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool TryParseFlydigi(byte[]? response, out int percent)
+    {
+        percent = 0;
+        if (response == null || response.Length < 8) return false;
+        if (response[1] != 0x5A || response[2] != 0xA5) return false;
+
+        for (var index = 3; index + 3 < response.Length; index++)
+        {
+            if (response[index] != 0x01 ||
+                response[index + 1] != 0x02 ||
+                response[index + 2] != 0x03)
+            {
+                continue;
+            }
+
+            var raw = response[index + 3];
+            if ((raw & 0xF0) != 0) return false;
+            percent = (raw & 0x0F) * 100 / 15;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 2.4G headset dongles on 0xFF90/0x0001 (MCHOSE V9 Pro and similar):
+    /// query 55 65 01, reply 55 65 with percent at byte 2. No charging flag.
+    /// Only sent to groups whose product name looks like a headset.
+    /// </summary>
+    private static BatteryProbeResult? TryReadVend90(
+        HidGroup group, CancellationToken cancellationToken)
+    {
+        foreach (var device in group.Devices.Where(device =>
+                     GetUsagePage(device) == 0xFF90 &&
+                     GetUsageId(device) == 0x0001))
+        {
+            var outLen = SafeReportLength(device, Reports.Output);
+            var inLen = SafeReportLength(device, Reports.Input);
+            if (outLen < 8 || inLen < 4) continue;
+            var txLen = outLen <= 64 ? outLen : 64;
+            var rxLen = inLen <= 64 ? inLen : 64;
+
+            using var hid = new HidNativeDevice(device.DevicePath);
+            DrainInput(hid, rxLen, cancellationToken);
+
+            var request = new byte[txLen];
+            request[0] = 0x55;
+            request[1] = 0x65;
+            request[2] = 0x01;
+            if (!hid.WriteAsync(request, cancellationToken).GetAwaiter().GetResult())
+            {
+                continue;
+            }
+
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var response = hid.ReadAsync(
+                        rxLen, TimeSpan.FromMilliseconds(250), cancellationToken)
+                    .GetAwaiter().GetResult();
+                if (!TryParseVend90(response, out var percent)) continue;
+
+                var stableId = string.IsNullOrWhiteSpace(group.Serial)
+                    ? $"vend90:{group.ProductId:X4}:{NormalizeName(group.Name)}"
+                    : $"vend90:{group.Serial}";
+                Logger.Info($"2.4G：耳机 {group.Name} = {percent}%（0xFF90 厂商通道）");
+                return new BatteryProbeResult(
+                    percent, false, false, DeviceTransport.Wireless24G,
+                    stableId, "2.4G 耳机");
+            }
+        }
+
+        return null;
+    }
+
+    private static bool TryParseVend90(byte[]? response, out int percent)
+    {
+        percent = 0;
+        if (response == null || response.Length < 4) return false;
+        if (response[0] != 0x55 || response[1] != 0x65) return false;
+
+        var level = response[2];
+        if (level > 100) return false;
+
+        percent = level;
         return true;
     }
 

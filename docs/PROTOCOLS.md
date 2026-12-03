@@ -485,6 +485,56 @@ function 0 返回：
 - 不发送任何 DPI / 回报率写入命令
 - 来源：FerrisPulse #106、V-Conet/wukong-driver 协议文档
 
+## Realtek FF01（部分 MCHOSE）
+
+实现：`WirelessHidBatteryService.TryReadRealtek`。
+
+- 端点：usage page `0xFF01`，输入/输出至少 8 字节
+- 查询：`11 01` + 0 填充
+- 回包：report `0x13`，在负载中查找 `0xE2` 标记，其后一字节为 0–100 电量
+- 无充电标志；作为 MCHOSE 协议失败后的兜底，也在通用 CompX/HECHI 之前尝试
+- 来源：先行版 `346d02c`
+
+## HyperX Cloud Flight
+
+实现：`WirelessHidBatteryService.TryReadHyperX`。
+
+- 设备：`0951:16C4`（旧款）/ `0951:1723`（新款）无线耳机
+- 查询：`21 FF 05`（20 字节）
+- 回包：15 或 20 字节，byte 3–4 为大端毫伏值
+- 毫伏 > `0x100B` 视为充电中；百分比由放电曲线多项式估算，界面应显示 `≈`
+- 来源：先行版 `51a89f9`
+
+## 飞智 Flydigi
+
+实现：`WirelessHidBatteryService.TryReadFlydigi`。
+
+- 设备：VID `0x37D7`，usage page ≥ `0xFF00`，33–48 字节 IN/OUT
+- 查询：`00 5A A5 01 02 03` + 0 填充
+- 回包：以 `5A A5` 开头，随后出现 `01 02 03` 序列；序列后一字节低 4 位为 0–15 档，高 4 位必须为 0
+- 百分比 = 档位 × 100 / 15，作为估算值
+- 来源：先行版 `a4b3111`
+
+## 0xFF90 2.4G 耳机接收器
+
+实现：`WirelessHidBatteryService.TryReadVend90`。
+
+- 端点：usage page `0xFF90`、usage `0x0001`，至少 4 字节输入
+- 只对产品名称像耳机的分组发送查询，避免干扰其他接收器
+- 查询：`55 65 01` + 0 填充
+- 回包：`55 65 <percent>`，byte 2 为 0–100 电量；无充电标志
+- 来源：先行版 `a4b3111`
+
+## LEOBOG 键盘（3554:FA09/FA0A）
+
+实现：`WirelessHidBatteryService.TryReadLeobogKeyboard`。
+
+- 设备：`3554:FA09` / `3554:FA0A`，与部分 AULA 键盘共用 VID/PID
+- 查询：`13 CA 01` + 0 填充（20–32 字节）
+- 回包：`13 CA ...`，byte 6 为 0–100 电量，byte 7 为 0/1 充电标志（其他值视为无效）
+- 查询无有效回包时，继续走原有 CompX / ATK 探测，避免把 AULA 键盘误判成 LEOBOG
+- 来源：先行版 `a4b3111`
+
 ## YJX-CHIP 2.4G 接收器
 
 实现：`Services/WirelessHidBatteryService.cs` 的 `TryReadYjxMouse`。
